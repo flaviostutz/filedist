@@ -1,7 +1,7 @@
 // Public library exports for filedist v2
 
-export { actionInstall } from './package/action-install';
-export type { InstallOptions, InstallResult } from './package/action-install';
+export { actionInstall } from './app/package/action-install';
+export type { InstallOptions, InstallResult } from './app/package/action-install';
 
 export {
   readLockfile,
@@ -11,27 +11,30 @@ export {
   readManagedFilesForDir,
   writeManagedFilesForDir,
   outputDirKey,
-} from './package/lockfile';
-export type { LockfileData } from './package/lockfile';
+} from './adapters/connectors/lockfile/lockfile';
+export type { LockfileData } from './adapters/connectors/lockfile/lockfile';
 
-export { actionCheck } from './package/action-check';
-export type { CheckOptions, CheckSummary } from './package/action-check';
+export { actionCheck } from './app/package/action-check';
+export type { CheckOptions, CheckSummary } from './app/package/action-check';
 
-export { actionList } from './package/action-list';
-export type { ListOptions } from './package/action-list';
+export { actionList } from './app/package/action-list';
+export type { ListOptions } from './app/package/action-list';
 
-export { actionRemove } from './package/action-remove';
-export type { RemoveOptions, RemoveSummary } from './package/action-remove';
+export { actionRemove } from './app/package/action-remove';
+export type { RemoveOptions, RemoveSummary } from './app/package/action-remove';
 
-export { actionUpdate } from './package/action-update';
-export type { UpdateOptions } from './package/action-update';
+export { runPostCommands } from './app/package/action-post-cmd';
+export type { PostCmdOptions, PostCmdResult } from './app/package/action-post-cmd';
 
-export { resolveFiles } from './package/resolve-files';
-export type { ResolveOptions } from './package/resolve-files';
+export { actionUpdate } from './app/package/action-update';
+export type { UpdateOptions } from './app/package/action-update';
 
-export { calculateDiff } from './package/calculate-diff';
+export { resolveFiles } from './app/package/resolve-files';
+export type { ResolveOptions } from './app/package/resolve-files';
 
-export { binpkg } from './cli/binpkg';
+export { calculateDiff } from './app/package/calculate-diff';
+
+export { binpkg } from './adapters/cli/binpkg';
 
 export type {
   FiledistConfig,
@@ -50,4 +53,4 @@ export type {
   DiffStatus,
   DiffEntry,
   DiffResult,
-} from './types';
+} from './shared/types';

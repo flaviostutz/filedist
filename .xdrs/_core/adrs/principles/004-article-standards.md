@@ -1,37 +1,48 @@
 ---
-name: _core-adr-004-article-standards
-description: Defines article document standards for synthesizing and linking XDRs, research, and skills. Use when creating or reviewing articles.
+name: _core-adr-policy-004-article-standards
+description: Defines article document standards for synthesizing and linking Policies, research, and skills. Use when creating or reviewing articles.
+apply-to: All article documents
+valid-from: 2025-01-01
 ---
 
-# _core-adr-004: Article standards
+# _core-adr-policy-004: Article standards
 
 ## Context and Problem Statement
 
-As the number of XDRs, Research documents, and Skills grows, navigating and understanding related decisions across subjects and types becomes difficult. Without a structured format for synthetic documentation, teams create ad-hoc documents that drift from the actual decisions and supporting evidence over time.
+As the number of Policies, Research documents, and Skills grows, navigating and understanding related decisions across subjects and types becomes difficult. Without a structured format for synthetic documentation, teams create ad-hoc documents that drift from the actual decisions and supporting evidence over time.
 
-How should articles be structured and organized to provide useful views over XDRs, Research, and Skills without replacing them as the source of truth?
+How should articles be structured and organized to provide useful views over Policies, Research, and Skills without replacing them as the source of truth?
 
 ## Decision Outcome
 
-**Subject-level synthetic documents co-located with XDRs**
+**Subject-level synthetic documents co-located with Policies**
 
-Articles are Markdown documents placed inside a subject folder alongside decision records. Placing articles within a subject keeps them close to the decisions, research, and skills they reference.
+Articles are Markdown documents placed inside a subject folder alongside policies. Placing articles within a subject keeps them close to the decisions, research, and skills they reference.
 
 ### Details
 
-- Articles are views, not decisions. They summarize and synthesize content from XDRs, Research, and Skills but are NOT the source of truth. When there is a conflict between an article and a Decision Record, the Decision Record takes precedence.
-- Articles are not limited to synthesizing XDRs. They may also document application features, APIs, general project information, reference tables, diagrams, FAQs and other elements useful to their intended audience.
-- Articles must reference the XDRs, Research documents, and Skills they synthesize. Never duplicate decision content; link back to the authoritative sources.
-- Articles may serve as indexes, combining related artifacts on a specific topic into a single navigable document.
-- In more complex cases, an article may be an index of links to other articles, grouping related documentation into a single entry point that guides readers across a set of related topics.
-- When an article tells readers which decisions to follow, it SHOULD check `validFrom:` first to determine the convergence date, `applyTo:` second to determine context fit, and the decision text itself last. All documents present in the collection are considered active; articles must not present out-of-window or out-of-scope XDRs as current rules for the discussed context.
-- Articles must remain consistent with the XDRs, Research documents, and Skills they reference. When a referenced artifact changes, the article must be reviewed and updated.
-- Place an article in the subject folder that best matches its topic using the required list of subjects per type defined in `_core-adr-001`. If an article spans more than one subject, place it in `principles`.
-- For simple structure, flow, layout, or relationship indications, articles SHOULD prefer plain Markdown, tables, or ASCII art instead of external assets.
-- Images and other local resource files referenced by an article SHOULD be used only when they are materially necessary and MUST live in `articles/.assets/` next to the article files.
-- Always use lowercase file names.
-- Never use emojis in article content.
-- Articles should be kept under 1950 words. Move detailed content to referenced XDRs or Skills.
+- Articles MUST NOT be kept in a documentation repository separate from the Policies they reference.
+**Human-first writing**
+
+- The primary objective of an article is to make information available and accessible to humans. Good copywriting style, storytelling, clear organization, and clustering of related information are essential. Avoid repetitive content; each sentence SHOULD add new value.
+- Articles SHOULD stay under 2000 words (approximately a 10-minute read) to maximize reader engagement. When planning an article, keep it as small as possible. Break large subjects into separate chapters, each in its own article, so readers can consume and understand sections independently.
+- When a topic is broken into multiple articles, organize them as a **series**: each article MUST declare its position at the very top (e.g., `_This is article 2/4 of the "Engineering Practices" series._`) and MUST link to the previous and next articles in the series so readers can navigate the sequence without returning to an index.
+- Articles MUST NOT exceed 8000 words (hard limit). Move or point to detailed contents referenced in Policy decisions, researches, initiatives, or skills.
+
+**Content and structure**
+
+- Articles are views, not decisions. They summarize and synthesize content from Policies, Research, and Skills but are NOT the source of truth. When there is a conflict between an article and a Policy, the Policy takes precedence.
+- Articles are not limited to synthesizing Policies. They MAY also document application features, APIs, general project information, reference tables, diagrams, FAQs and other elements useful to their intended audience.
+- Articles MUST reference the Policies, Research documents, and Skills they synthesize. MUST NOT duplicate decision content; link back to the authoritative sources.
+- Articles MAY serve as indexes, combining related artifacts on a specific topic into a single navigable document.
+- In more complex cases, an article MAY be an index of links to other articles, grouping related documentation into a single entry point that guides readers across a set of related topics.
+- When an article tells readers which decisions to follow, it SHOULD check `valid-from:` first to determine the convergence date, `apply-to:` second to determine context fit, and the decision text itself last. All documents present in the collection are considered active; articles MUST NOT present out-of-window or out-of-scope Policies as current rules for the discussed context.
+- Articles MUST remain consistent with the Policies, Research documents, and Skills they reference. When a referenced artifact changes, the article MUST be reviewed and updated.
+- Place an article in the subject folder that best matches its topic using the required list of subjects per type defined in `_core-adr-policy-001`. If an article spans more than one subject, place it in `principles`.
+- For diagram format preferences and non-Markdown asset rules, see [`_core-adr-policy-020`](020-media-and-asset-standards.md). Articles SHOULD use diagrams to illustrate concepts, overviews, and relationships; draw.io SHOULD be used for conceptual and relationship diagrams (e.g., component maps, context views, architecture overviews) when Mermaid cannot adequately express them.
+- File names MUST be lowercase.
+- MUST NOT use emojis in article content.
+- An article MAY start with a frontmatter block containing only `sync-date`, per [`_core-adr-policy-024`](024-sync-date-frontmatter.md); the title line follows the block.
 
 **Folder layout**
 
@@ -54,14 +65,21 @@ Examples:
 
 - Each article has a number unique within its `scope/type/subject/articles/` namespace.
 - Determine the next number by checking the highest number already present in that namespace.
-- Never reuse numbers of deleted articles. Gaps in the sequence are expected and allowed.
+- MUST NOT reuse numbers of deleted articles. Gaps in the sequence are expected and allowed.
 
 **Article template**
 
 All articles MUST follow this template:
 
 ```markdown
-# [scope]-article-[number]: [Short Title]
+---
+sync-date: [Optional, opt-in. ISO date of the last verification with other entities; see _core-adr-policy-024. When absent, omit the whole frontmatter block.]
+---
+
+# [scope]-[type]-article-[number]: [Short Title]
+
+<!-- If this article is part of a series, add the line below (omit otherwise): -->
+_This is article [N]/[Total] of the "[Series Name]" series. | Previous: [title](./[prev-file].md) | Next: [title](./[next-file].md)_
 
 ## Overview
 
@@ -69,24 +87,17 @@ All articles MUST follow this template:
 
 ## Content
 
-[Synthetic text combining and explaining the topic. Use links to Decision Records, Research, and Skills
+[Synthetic text combining and explaining the topic. Use links to Policies, Research, and Skills
 when referencing an information from those documents.]
 
 ## References
 
-- [XDR id or Skill name](relative/path/to/file.md) - Brief description of relevance
+- [Policy id or Skill name](relative/path/to/file.md) - Brief description of relevance
 ```
-
-## Considered Options
-
-* (REJECTED) **Separate documentation repository** - Removes drift risk but decouples docs from decisions.
-  * Reason: Increases maintenance burden and makes it easy for articles to go stale relative to the XDRs they reference.
-* (CHOSEN) **Subject-level articles folder co-located with XDRs** - Keeps articles alongside the decision records and skills they reference, with `principles` as the fallback for cross-subject articles.
-  * Reason: Easy to discover, consistent with where skills are placed, and clearly distinct from the decision records themselves.
 
 ## References
 
-- [_core-adr-001 - XDRs core](001-xdrs-core.md)
-- [_core-adr-003 - Skill standards](003-skill-standards.md)
-- [_core-adr-006 - Research standards](006-research-standards.md)
-- [004-write-article skill](skills/004-write-article/SKILL.md) - Step-by-step instructions for creating a new article
+- [_core-adr-policy-001 - XDRS standards](001-xdrs-standards.md)
+- [_core-adr-policy-003 - Skill standards](003-skill-standards.md)
+- [_core-adr-policy-006 - Research standards](006-research-standards.md)
+- [write-article skill](skills/write-article/SKILL.md) - Step-by-step instructions for creating a new article

@@ -1,21 +1,26 @@
 all: clean build test
+	@echo ">>> mypackage-consumer: all"
 
 lint:
+	@echo ">>> mypackage-consumer: lint"
 	@echo "mypackage-consumer has no lint. Ignoring."
 
 install:
+	@echo ">>> mypackage-consumer: install"
 	# copy local relative dependencies (required by local filedist package)
 	mkdir -p ../lib/dist
 	cp -R ../../lib/dist/filedist-0.0.1.tgz ../lib/dist/
 	cp -f package.json.orig package.json
 
-	pnpm add filedist@file:../lib/dist/filedist-0.0.1.tgz
-	pnpm add mypackage@file:../mypackage/dist/mypackage-1.0.0.tgz
-	pnpm install --no-frozen-lockfile
+	mise exec -- pnpm add filedist@file:../lib/dist/filedist-0.0.1.tgz
+	mise exec -- pnpm add mypackage@file:../mypackage/dist/mypackage-1.0.0.tgz
+	mise exec -- pnpm install --no-frozen-lockfile
 
 build: install
+	@echo ">>> mypackage-consumer: build"
 
 test:
+	@echo ">>> mypackage-consumer: test"
 	@echo ""
 	@echo ">>>> mypackage-consumer"
 	rm -rf output
@@ -25,7 +30,7 @@ test:
 	rm -rf output
 	rm -f mypackage.lock
 	rm -f .filedist.lock
-	pnpm exec mypackage install --output output
+	mise exec -- pnpm exec mypackage install --output output
 	test -e output/.configs/app.config.json
 	test -e output/docs/adrs/adr-001-sample1.md
 	test -e output/conf/globals.js
@@ -51,11 +56,11 @@ test:
 
 	! grep -e "conf/config-schema.js" mypackage.lock
 
-	pnpm exec mypackage check --output output
+	mise exec -- pnpm exec mypackage check --output output
 
-	pnpm exec mypackage list --output output
+	mise exec -- pnpm exec mypackage list --output output
 
-	pnpm exec mypackage remove --output output
+	mise exec -- pnpm exec mypackage remove --output output
 	test ! -e output/.configs/app.config.json
 	test ! -e output/docs/adrs/adr-001-sample1.md
 
@@ -65,7 +70,7 @@ test:
 	test -e output/conf/config-schema.js
 
 	# Test 2 - basic preset
-	pnpm exec mypackage install --output output --presets basic
+	mise exec -- pnpm exec mypackage install --output output --presets basic
 	test -e output/docs/adrs/adr-001-sample1.md
 	test -e output/data/users-dataset/user1.json
 	# user2 is not in the basic preset, but it remains because it is unmanaged
@@ -77,21 +82,21 @@ test:
 
 	# Test 3 - eslint preset
 	rm -rf output
-	pnpm exec mypackage install --output output --presets eslint
+	mise exec -- pnpm exec mypackage install --output output --presets eslint
 	test ! -e output/docs/adrs/adr-001-sample1.md
 	test -e output/conf/globals.js
 	test -e output/conf/config-schema.js
 
 	# Test 4
 	rm -rf output
-	pnpm exec mypackage install --output output --presets "eslint,basic"
+	mise exec -- pnpm exec mypackage install --output output --presets "eslint,basic"
 	test -e output/docs/adrs/adr-001-sample1.md
 	test -e output/conf/globals.js
 	test -e output/conf/config-schema.js
 
 	# Test 5 - existing managed files that are not part of a profile are removed
-	pnpm exec mypackage install --output output
-	pnpm exec mypackage install --output output --presets special --verbose
+	mise exec -- pnpm exec mypackage install --output output
+	mise exec -- pnpm exec mypackage install --output output --presets special --verbose
 	# part of the special profile
 	test -e output/data/users-dataset/user2.json
 	test ! -e output/docs/adrs/adr-001-sample1.md
@@ -102,6 +107,7 @@ test:
 
 
 clean:
+	@echo ">>> mypackage-consumer: clean"
 	@rm -rf node_modules
 	@rm -rf output
 	@rm -f mypackage.yml

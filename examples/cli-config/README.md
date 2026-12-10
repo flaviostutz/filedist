@@ -29,7 +29,7 @@ Each entry in the `sets` array supports the same fields as a data-package `"file
   "name": "my-project",
   "filedist": {
     "defaultPresets": ["basic"],
-    "postExtractCmd": ["node", "myPostExtract.js"],
+    "postInstallCmd": [["node", "myPostExtract.js"]],
     "sets": [
       {
         "package": "mypackage",
@@ -46,7 +46,7 @@ Each entry in the `sets` array supports the same fields as a data-package `"file
 ```json
 {
   "defaultPresets": ["basic"],
-  "postExtractCmd": ["node", "myPostExtract.js"],
+  "postInstallCmd": [["node", "myPostExtract.js"]],
   "sets": [
     {
       "package": "mypackage",
@@ -76,8 +76,10 @@ pnpm exec filedist purge
 pnpm exec filedist presets
 ```
 
-This example also configures `postExtractCmd` so every successful non-dry-run extract runs
-`node myPostExtract.js` and writes `output/lastUpdated`.
+This example also configures `postInstallCmd` so every successful non-dry-run install runs
+`node myPostExtract.js` (no shell, no extra arguments) and writes `output/lastUpdated`.
+Commands can also be added from the CLI, e.g. `filedist install --post-cmd "node --version"`,
+which runs the command and saves it to `postInstallCmd` and `postUpdateCmd` in `.filedist.yml`.
 
 ## Presets
 
@@ -145,7 +147,8 @@ Each entry supports the same fields as a data-package `"filedist.sets"` array en
 | Field | Type | Description |
 |---|---|---|
 | `defaultPresets` | `string[]` | Root-level preset fallback used by `extract`, `check`, and `purge` when `--presets` is omitted |
-| `postExtractCmd` | `string[]` | Root-level command argv run after a successful non-dry-run `extract` |
+| `postInstallCmd` | `string[][]` | Root-level commands (each an argv array) run in order after a successful non-dry-run `install` |
+| `postUpdateCmd` | `string[][]` | Root-level commands (each an argv array) run in order after a successful non-dry-run `update` |
 | `package` | `string` | Package name/spec to extract from (e.g. `"my-pkg"` or `"my-pkg@^1.0.0"`) |
 | `output.path` | `string` | Directory to extract files into (relative to cwd) |
 | `selector.files` | `string[]` | Glob patterns to filter which files are extracted |

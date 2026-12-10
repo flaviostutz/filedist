@@ -3,15 +3,12 @@
   "version": "0.0.1",
   "description": "",
   "main": "dist/index.js",
-  "bin": "dist/cli/bin.js",
+  "bin": "dist/adapters/cli/bin.js",
   "types": "dist/index.d.ts",
   "files": [
-    "dist/**/*.js",
-    "dist/**/*.ts",
-    "dist/**/*.map",
+    "dist/**",
     "package.json",
-    "README.md",
-    "bin/filedist.js"
+    "README.md"
   ],
   "scripts": {},
   "repository": {
@@ -29,6 +26,7 @@
     "@jest/globals": "^30.3.0",
     "@stutzlab/eslint-config": "^4.2.1",
     "@tsconfig/node20": "^20.1.4",
+    "@tsconfig/node24": "^24.0.6",
     "@types/archiver": "^6.0.2",
     "@types/jest": "^29.4.0",
     "@types/js-yaml": "^4.0.9",

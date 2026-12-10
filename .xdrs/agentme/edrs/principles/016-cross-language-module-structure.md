@@ -1,9 +1,11 @@
 ---
-name: agentme-edr-016-cross-language-module-structure
+name: agentme-edr-policy-016-cross-language-module-structure
 description: Defines the baseline module-root structure, artifact locations, cache placement, README expectations, examples layout, and test folder conventions across languages. Use when creating or reviewing buildable modules.
+apply-to: All buildable modules
+valid-from: 2026-05-25
 ---
 
-# agentme-edr-016: Cross-language module structure
+# agentme-edr-policy-016: Cross-language module structure
 
 ## Context and Problem Statement
 
@@ -15,17 +17,17 @@ What baseline structure rules must every buildable module follow regardless of l
 
 **Standardize every buildable module around its own folder root, with `dist/`, `.cache/`, sibling consumer examples, a module README, and predictable test locations.**
 
-Language-specific EDRs may add ecosystem details, but they must not redefine these baseline folder responsibilities.
+Language-specific EDRs MAY add ecosystem details, but they MUST NOT redefine these baseline folder responsibilities.
 
-### Implementation Details
+### Details
 
 #### 01-module-must-own-folder-root
 
 A module is the smallest independently buildable, testable, or publishable unit. It MUST live in its own folder and that folder MUST contain:
 
-- a `Makefile` following [agentme-edr-008](../devops/008-common-targets.md)
+- a `Makefile` following [agentme-edr-303](../platform/303-common-targets.md)
 - a `README.md` for the module itself
-- all configuration files required to build, lint, test, package, or publish that module
+- all configuration files needed to build, lint, test, package, or publish that module
 - its generated `dist/` directory when the module produces distributable artifacts
 - a module-local `.cache/` when tool caches are not intentionally shared with a parent aggregation root
 
@@ -42,11 +44,11 @@ Example module root:
 
 #### 02-parent-folders-are-aggregation-roots
 
-Parent folders such as a repository root, an application folder, or `lib/` may aggregate multiple modules. They may also hold shared consumer examples or multi-module test harnesses.
+Parent folders such as a repository root, an application folder, or `lib/` MAY aggregate multiple modules. They MAY also hold shared consumer examples or multi-module test harnesses.
 
-They MUST keep the public aggregation obvious: deleting an aggregation folder should remove a coherent API surface or entry-point area, not scatter unrelated internal implementation across the repository.
+They MUST keep the public aggregation obvious: deleting an aggregation folder SHOULD remove a coherent API surface or entry-point area, not scatter unrelated internal implementation across the repository.
 
-Recommended aggregation pattern:
+Example aggregation pattern:
 
 ```text
 <parent>/
@@ -86,7 +88,7 @@ Examples that demonstrate how to consume a library or reusable module MUST live 
 Examples MUST exercise the module through its public distribution surface:
 
 - use the package built into `dist/` when the ecosystem supports local packaged artifacts
-- otherwise use the public module path or equivalent consumer-facing import surface, never relative source-file imports or direct references to internal implementation paths
+- otherwise use the public module path or equivalent consumer-facing import surface; MUST NOT use relative source-file imports or direct references to internal implementation paths
 
 Example:
 
@@ -104,7 +106,7 @@ Each module MUST contain a `README.md` that shows how to use the module as a con
 
 The end of the README MUST also include short developer instructions for that module, covering at least the standard build, lint, and test entry points.
 
-Repository-level READMEs may describe the workspace, but they do not replace the module README.
+Repository-level READMEs MAY describe the workspace, but they do not replace the module README.
 
 #### 07-tests-use-predictable-locations
 
@@ -123,11 +125,14 @@ Benchmark tests MUST live in one of these locations:
 - `<module>/tests_benchmark/` for module-specific harnesses or datasets
 - `<parent>/tests_benchmark/` when they cover multiple sibling modules
 
+Performance tests of a deployed system (load, stress, soak, resilience) are not benchmarks. They MUST live in a `performance-<slug>/` module per [agentme-edr-306](../platform/306-performance-testing.md).
+
 #### 08-module-makefiles-must-expose-shared-targets
 
-Every module `Makefile` MUST expose the common target names from [agentme-edr-008](../devops/008-common-targets.md). At minimum, modules MUST provide `build`, `lint`, and `test`, and SHOULD also provide `all`, `clean`, and `lint-fix` when meaningful.
+Every module `Makefile` MUST expose the common target names from [agentme-edr-303](../platform/303-common-targets.md). At minimum, modules MUST provide `build`, `lint`, and `test`, and SHOULD also provide `all`, `clean`, and `lint-fix` when meaningful.
 
 ## References
 
-- [agentme-edr-005](../devops/005-monorepo-structure.md) - Monorepo aggregation and delegation rules
-- [agentme-edr-008](../devops/008-common-targets.md) - Shared Makefile target names
+- [agentme-edr-301](../platform/301-monorepo-structure.md) - Monorepo aggregation and delegation rules
+- [agentme-edr-303](../platform/303-common-targets.md) - Shared Makefile target names
+- [agentme-edr-306](../platform/306-performance-testing.md) - Performance test modules

@@ -397,7 +397,8 @@ Top-level config fields:
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `defaultPresets` | `string[]` | none | CLI-only fallback for config-file mode. `install` and `check` behave as if `--presets <tags>` had been passed when the flag is omitted |
-| `postExtractCmd` | `string[]` | none | Command argv run after a successful non-dry-run `install`. The first array item is the executable and the remaining items are its arguments. Full install argv is appended |
+| `postInstallCmd` | `string[][]` | none | Commands run in order after a successful non-dry-run `install`. Each command is an array: the executable followed by its arguments. No shell, nothing appended. Not allowed in `.filedist-package.yml` |
+| `postUpdateCmd` | `string[][]` | none | Same as `postInstallCmd`, run after a successful non-dry-run `update` |
 
 ### SymlinkConfig
 
@@ -521,6 +522,9 @@ Install:  [<package>]           Package spec to add/install (positional; omit to
           --managed [bool]      Write without tracking when set to false
           --dry-run             Preview without writing
           --upgrade             Reinstall even if present
+          --post-cmd <command>  Run after install/update and save to postInstallCmd and postUpdateCmd (repeatable)
+          --post-install-cmd <c> Same, only for install (postInstallCmd)
+          --post-update-cmd <c> Same, only for update (postUpdateCmd)
           --nosync [bool]       Keep stale managed files on disk when set to true
           --frozen-lockfile     Use .filedist.lock exclusively; fail if missing
           --presets <tags>      Only process entries matching these preset tags
@@ -531,6 +535,8 @@ Install:  [<package>]           Package spec to add/install (positional; omit to
           --silent              Final result line only
 
 Update:   --dry-run             Preview without writing
+          --post-cmd <command>  Run after update/install; saved to .filedist.yml when it exists (repeatable)
+          --post-update-cmd <c> Same, only for update (postUpdateCmd)
           --verbose, -v         Detailed progress output
           --silent              Final result line only
 
@@ -628,20 +634,62 @@ type ProgressEvent =
   | { type: 'file-skipped';  packageName: string; file: string };
 ```
 
-### postExtractCmd
+### Post commands: `postInstallCmd` and `postUpdateCmd`
 
-Set `postExtractCmd` at the top level of your config to run a command after a successful (non-dry-run) `install`. Use an array so the executable and its arguments are passed directly without a shell. The full argv of the install call is appended automatically.
+Run commands after a successful, non-dry-run `install` or `update`, for example to verify that the
+installed files are what you expect, or to process them as a final step.
 
-`postExtractCmd` must be an argv array. Shell strings such as `"node scripts/post-extract.js"` are rejected with a configuration error because they are a common source of mistakes.
-
-```json
-{
-  "filedist": {
-    "postExtractCmd": ["node", "scripts/post-extract.js"],
-    "sets": []
-  }
-}
+```yaml
+# .filedist.yml
+sets:
+  - package: mypackage
+postInstallCmd:          # array of commands; each command is an array: executable + arguments
+  - [cat, myfile.txt]
+  - [node, scripts/verify.js]
+postUpdateCmd:
+  - [cat, myfile.txt]
 ```
+
+- Commands run **without a shell**, exactly as written (no extra arguments are appended), in the
+  directory where `filedist` runs, in array order. Their output is shown live and each step is announced
+  (`[post-install 2/3] running: ...`).
+- The first failing command stops the run. The installed files are **kept**, a message says the files were
+  left in place but the post command failed, and `filedist` exits with **the command's own exit code**
+  (127 when the executable is not found, 126 when it cannot be executed, 128+N when killed by signal N).
+- Nothing runs with `--dry-run`, or when the install/update itself fails.
+- On Windows, the executable is looked up on `PATH` trying the name, then `.exe`, then `.cmd`. Node cannot
+  start `.cmd` files without a shell, so prefer real executables such as `node`.
+- Post commands can only be set in your project's `.filedist.yml`. A `.filedist-package.yml` that declares
+  them is rejected, so a dependency can never make your machine run commands.
+
+Add them from the command line (repeatable; every use appends one command):
+
+```bash
+# run after install and update, and save to postInstallCmd and postUpdateCmd in .filedist.yml
+filedist install mypackage --post-cmd "cat myfile.txt"
+
+# only for update (postUpdateCmd) / only for install (postInstallCmd)
+filedist update --post-update-cmd "node scripts/reindex.js --fast"
+filedist install mypackage --post-install-cmd "grep -q 'hello world' README.md"
+```
+
+A command identical to one already in the file is not added again; a different one is appended.
+`--no-save` runs the command without saving it. `--dry-run` neither runs nor saves it. `update` only saves
+when a `.filedist.yml` already exists.
+
+The command string accepts space separated arguments and `'single'` / `"double"` quotes. Anything that would
+need a shell is rejected with an error: `| & ; < > ( ) $ * ? { } ~ !`, backticks, backslashes, newlines, `FOO=1 cmd`
+assignments, and `$` inside double quotes. Quote a literal character to pass it: `'a*b'`.
+
+> Saved commands are written to `.filedist.yml`, which is usually committed: do not put secrets in them.
+
+Library usage: `runPostCommands({ commands, cwd, label })` returns `{ ok: true }` or
+`{ ok: false, exitCode, index, total, command, reason }`.
+
+> **Breaking change:** `postExtractCmd` was removed and is now rejected like any other unknown key. Move it
+> to `postInstallCmd` as `[["node", "scripts/post-extract.js"]]`. Config files (including
+> `.filedist-package.yml` in published packages) are now validated against a strict schema and any unknown
+> key or wrong type fails with the path of the problem. The install argv is no longer appended to commands.
 
 ### defaultPresets
 

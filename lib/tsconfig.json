@@ -1,13 +1,15 @@
 {
-  "extends": "@tsconfig/node20/tsconfig.json",
+  "extends": "@tsconfig/node24/tsconfig.json",
   "compilerOptions": {
     "sourceMap": true,
     "declaration": true,
     "declarationMap": true,
     "esModuleInterop": true,
-    "lib": ["es2021"],
-    "downlevelIteration": true
+    "downlevelIteration": true,
+    "types": ["node", "jest"],
+    "incremental": true,
+    "tsBuildInfoFile": ".cache/tsbuildinfo"
   },
-  "include": ["src", ".eslintrc.js", "jest.config.js", "bin/cli/main.ts", "bin/cli/index.ts", "bin/cli/publisher.ts", "bin/cli/types.ts", "bin/cli/utils.ts", "bin/cli/publisher.test.ts", "bin/cli/utils.test.ts"],
-  "exclude": ["node_modules"]
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
 }

@@ -4,5 +4,5 @@ Project-local engineering decisions for filedist. These decisions must not be sh
 
 ## Application
 
-- [_local-edr-001](application/001-project-semantics-and-structure.md) - **Project semantics and structure**
-- [_local-edr-002](application/002-supported-platforms.md) - **Supported platforms**
+- [_local-edr-101](application/101-project-semantics-and-structure.md) - **Project semantics and structure** - Domain concepts, usage modes, source layout and coding standards
+- [_local-edr-102](application/102-supported-platforms.md) - **Supported platforms** - Windows, macOS and Linux are first-class platforms

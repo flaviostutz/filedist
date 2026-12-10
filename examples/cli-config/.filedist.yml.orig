@@ -1,11 +1,9 @@
 defaultPresets:
   - basic
-postExtractCmd:
-  - node
-  - myPostExtract.js
+postInstallCmd:
+  - [node, myPostExtract.js]
 sets:
   - package: mypackage
-    upgrade: false
     selector:
       files:
         - docs/**
@@ -15,7 +13,6 @@ sets:
     output:
       path: output
       force: false
-      keepExisting: true
       gitignore: true
       managed: true
       dryRun: false
