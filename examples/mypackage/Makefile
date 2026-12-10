@@ -34,6 +34,7 @@ build-windows:
 	@echo ">>> mypackage: build-windows"
 	cp -f package.json.orig package.json
 	mise exec -- pnpm install --no-frozen-lockfile
+	mise exec -- pnpm exec filedist init --files ".configs/**/*,docs/**/*,data/**/*" --package-config mypackage.yml
 	cp -f .filedist-package.yml.orig .filedist-package.yml
 	mise exec -- node -e "require('node:fs').rmSync('dist', { recursive: true, force: true })"
 	mise exec -- pnpm pack --pack-destination dist
