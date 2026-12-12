@@ -1,3 +1,11 @@
+export type {
+  FileProgressEvent,
+  LogEvent,
+  ProgressEvent,
+  SourceFetchEndEvent,
+  SourceFetchStartEvent,
+} from './progress-events';
+
 /**
  * Internal parsed representation of a package specifier.
  */
@@ -12,7 +20,6 @@ export type BasicPackageOptions = {
   entries: FiledistExtractEntry[];
   cwd: string;
   dryRun?: boolean;
-  verbose?: boolean;
   silent?: boolean;
 };
 
@@ -267,22 +274,6 @@ export type ManagedFileMetadata = {
    */
   mutable: boolean;
 };
-
-/**
- * Event emitted by extract/check/purge for UI progress reporting.
- */
-export type FileProgressEvent = {
-  type: 'file-added' | 'file-modified' | 'file-deleted' | 'file-skipped';
-  packageName: string;
-  file: string;
-  managed: boolean;
-  gitignore: boolean;
-};
-
-export type ProgressEvent =
-  | { type: 'package-start'; packageName: string; packageVersion: string }
-  | { type: 'package-end'; packageName: string; packageVersion: string }
-  | FileProgressEvent;
 
 /**
  * Result of a check operation for a single fileset.

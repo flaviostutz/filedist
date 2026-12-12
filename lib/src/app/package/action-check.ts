@@ -1,12 +1,13 @@
-/* eslint-disable no-console */
 import path from 'node:path';
 
 import { FiledistExtractEntry, ProgressEvent, BasicPackageOptions } from '../../shared/types';
-import { cleanupTempPackageJson, formatDisplayPath } from '../../shared/utils';
+import { formatDisplayPath } from '../../shared/utils';
+import { cleanupTempPackageJson } from '../../shared/package-install';
 import { checkFileset } from '../fileset/check';
 import { isManagedSymlinkEntry } from '../../adapters/connectors/symlinks/symlinks';
 import { createSourceRuntime } from '../../adapters/connectors/package-source/source';
 import { readLockfile, readManagedFilesForDir } from '../../adapters/connectors/lockfile/lockfile';
+import { emitLog, OnProgress } from '../../shared/emit-log';
 
 import { calculateDiff } from './calculate-diff';
 import { resolveFilesDetailed } from './resolve-files';
@@ -56,12 +57,10 @@ async function checkLocalOnly(
   managedEntries: FiledistExtractEntry[],
   cwd: string,
   lockfilePath: string,
-  verbose: boolean,
+  onProgress: OnProgress,
 ): Promise<CheckSummary> {
   const summary: CheckSummary = { ok: 0, missing: [], conflict: [], extra: [] };
-  if (verbose) {
-    console.log(`[verbose] actionCheck: local-only mode (cwd: ${formatDisplayPath(cwd, cwd)})`);
-  }
+  emitLog(onProgress, 'actionCheck', `local-only mode (cwd: ${formatDisplayPath(cwd, cwd)})`);
   const checkedDirs = new Set<string>();
   for (const entry of managedEntries) {
     const outputDir = path.resolve(cwd, entry.output?.path ?? '.');
@@ -78,12 +77,12 @@ async function checkLocalOnly(
     // extra is skipped in local-only mode (no package source to enumerate)
     summary.ok += marker.length - checkResult.missing.length - checkResult.modified.length;
 
-    if (verbose) {
-      console.log(
-        `[verbose] actionCheck local-only: ${formatDisplayPath(outputDir, cwd)}: ` +
-          `missing=${checkResult.missing.length} modified=${checkResult.modified.length}`,
-      );
-    }
+    emitLog(
+      onProgress,
+      '',
+      `actionCheck local-only: ${formatDisplayPath(outputDir, cwd)}: ` +
+        `missing=${checkResult.missing.length} modified=${checkResult.modified.length}`,
+    );
   }
   return summary;
 }
@@ -91,7 +90,7 @@ async function checkLocalOnly(
 export async function actionCheck(options: CheckOptions): Promise<CheckSummary> {
   const {
     cwd,
-    verbose = false,
+
     onProgress,
     localOnly = false,
     frozenLockfile = false,
@@ -106,7 +105,7 @@ export async function actionCheck(options: CheckOptions): Promise<CheckSummary> 
     const resolved = resolveFrozenLockfileContext(
       lockfilePath,
       initialEntries,
-      verbose,
+      onProgress,
       'actionCheck',
     );
     ({ entries, lockedVersions } = resolved);
@@ -120,35 +119,28 @@ export async function actionCheck(options: CheckOptions): Promise<CheckSummary> 
 
   // --local-only: verify only against .filedist markers without touching any package source.
   if (localOnly) {
-    return checkLocalOnly(managedEntries, cwd, lockfilePath, verbose);
+    return checkLocalOnly(managedEntries, cwd, lockfilePath, onProgress);
   }
 
-  const sourceRuntime = createSourceRuntime(cwd, verbose);
+  const sourceRuntime = createSourceRuntime(cwd, onProgress);
 
-  if (verbose) {
-    console.log(`[verbose] actionCheck: resolving files (cwd: ${formatDisplayPath(cwd, cwd)})`);
-  }
+  emitLog(onProgress, 'actionCheck', `resolving files (cwd: ${formatDisplayPath(cwd, cwd)})`);
 
   try {
     const resolved = await resolveFilesDetailed(managedEntries, {
       cwd,
-      verbose,
       sourceRuntime,
       lockedVersions,
-      onProgress: (e) => {
-        if (e.type === 'package-start' || e.type === 'package-end') onProgress?.(e);
-      },
+      onProgress,
     });
     const resolvedFiles = resolved.files;
 
-    if (verbose) {
-      console.log(`[verbose] actionCheck: resolved ${resolvedFiles.length} desired file(s)`);
-    }
+    emitLog(onProgress, 'actionCheck', `resolved ${resolvedFiles.length} desired file(s)`);
 
     const managedResolvedFiles = resolvedFiles.filter((f) => f.managed);
     const diff = await calculateDiff(
       managedResolvedFiles,
-      verbose,
+      onProgress,
       cwd,
       resolved.relevantPackagesByOutputDir,
       // eslint-disable-next-line no-undefined
@@ -174,17 +166,17 @@ export async function actionCheck(options: CheckOptions): Promise<CheckSummary> 
     const gitignoreOnlyCount = diff.conflict.length - reportedConflicts.length;
     summary.ok += gitignoreOnlyCount;
 
-    if (verbose) {
-      console.log(
-        `[verbose] actionCheck: ok=${summary.ok} missing=${summary.missing.length}` +
-          ` conflict=${summary.conflict.length} extra=${summary.extra.length}`,
-      );
-    }
+    emitLog(
+      onProgress,
+      'actionCheck',
+      `ok=${summary.ok} missing=${summary.missing.length}` +
+        ` conflict=${summary.conflict.length} extra=${summary.extra.length}`,
+    );
 
     return summary;
   } finally {
     sourceRuntime.cleanup();
-    cleanupTempPackageJson(cwd, verbose);
+    cleanupTempPackageJson(cwd, onProgress);
   }
 }
 
@@ -195,7 +187,7 @@ export async function actionCheck(options: CheckOptions): Promise<CheckSummary> 
 export function resolveFrozenLockfileContext(
   lockfilePath: string,
   fallbackEntries: FiledistExtractEntry[],
-  verbose: boolean,
+  onProgress: OnProgress,
   caller = 'action',
 ): { entries: FiledistExtractEntry[]; lockedVersions: Map<string, string> } {
   const lockfileData = readLockfile(lockfilePath);
@@ -208,11 +200,11 @@ export function resolveFrozenLockfileContext(
   const lockedVersions = new Map(
     Object.entries(lockfileData.packages).map(([spec, ref]) => [spec, ref]),
   );
-  if (verbose) {
-    console.log(
-      `[verbose] ${caller}: frozen mode — ${entries.length} set(s), ` +
-        `${lockedVersions.size} locked package(s)`,
-    );
-  }
+  emitLog(
+    onProgress,
+    '',
+    `${caller}: frozen mode — ${entries.length} set(s), ` +
+      `${lockedVersions.size} locked package(s)`,
+  );
   return { entries, lockedVersions };
 }

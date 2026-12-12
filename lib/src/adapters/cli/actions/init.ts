@@ -5,6 +5,7 @@ import { FiledistConfig } from '../../../shared/types';
 import { parseArgv } from '../argv';
 import { printUsage } from '../usage';
 import { actionInit } from '../../../app/package/action-init';
+import { createProgressPrinter } from '../progress';
 
 /**
  * `init` CLI action handler.
@@ -35,7 +36,7 @@ export async function runInit(
   };
   if (baseConfigFile) initConfig.baseConfigFile = baseConfigFile;
 
-  await actionInit(outputDir, verbose ?? false, initConfig);
+  await actionInit(outputDir, createProgressPrinter({ verbose }), initConfig);
   console.log(
     'Init complete. Scaffolded package.json, .filedist-package.yml, and bin/filedist.js.',
   );

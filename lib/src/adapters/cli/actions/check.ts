@@ -2,6 +2,7 @@
 import { parseArgv } from '../argv';
 import { printUsage } from '../usage';
 import { actionCheck } from '../../../app/package/action-check';
+import { createProgressPrinter } from '../progress';
 
 /**
  * `check` CLI action handler.
@@ -21,7 +22,7 @@ export async function runCheck(argv: string[], cwd: string, lockfilePath: string
   const summary = await actionCheck({
     entries: [],
     cwd,
-    verbose: parsed.verbose,
+    onProgress: createProgressPrinter({ verbose: parsed.verbose, silent: parsed.silent }),
     lockfilePath,
     localOnly: parsed.localOnly,
     frozenLockfile: true,

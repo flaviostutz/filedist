@@ -1,6 +1,6 @@
-/* eslint-disable no-console */
 import { BasicPackageOptions, FiledistExtractEntry, ProgressEvent } from '../../shared/types';
 import { readLockfile } from '../../adapters/connectors/lockfile/lockfile';
+import { emitLog } from '../../shared/emit-log';
 
 import { actionInstall, InstallResult } from './action-install';
 
@@ -30,7 +30,7 @@ export type UpdateOptions = Omit<BasicPackageOptions, 'entries'> & {
  * lockfile with new package refs, updated sets, and an updated managed files list.
  */
 export async function actionUpdate(options: UpdateOptions): Promise<InstallResult> {
-  const { cwd, verbose = false, onProgress, dryRun, upgrade = true } = options;
+  const { cwd, onProgress, dryRun, upgrade = true } = options;
   const { lockfilePath } = options;
 
   const lockfileData = readLockfile(lockfilePath);
@@ -54,18 +54,17 @@ export async function actionUpdate(options: UpdateOptions): Promise<InstallResul
     }));
   }
 
-  if (verbose) {
-    console.log(
-      `[verbose] actionUpdate: bumping ${entries.length} set(s) to latest package versions`,
-    );
-  }
+  emitLog(
+    onProgress,
+    'actionUpdate',
+    `bumping ${entries.length} set(s) to latest package versions`,
+  );
 
   return actionInstall({
     entries,
     cwd,
-    verbose,
-    dryRun,
     onProgress,
+    dryRun,
     lockfilePath,
     frozenLockfile: false,
   });

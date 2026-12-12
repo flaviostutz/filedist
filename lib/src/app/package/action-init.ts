@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -7,8 +6,9 @@ import { detect } from 'package-manager-detector/detect';
 import { resolveCommand } from 'package-manager-detector/commands';
 
 import { FiledistExtractEntry } from '../../shared/types';
-import { spawnWithLog } from '../../shared/utils';
+import { spawnWithLog } from '../../shared/package-install';
 import { PACKAGE_CONFIG_FILENAME } from '../../adapters/connectors/config-file/config';
+import { emitLog, OnProgress } from '../../shared/emit-log';
 
 export type InitConfig = {
   /** File glob patterns to include in the package and use as selector for filesets. */
@@ -28,7 +28,7 @@ export type InitConfig = {
  */
 export async function actionInit(
   outputDir: string,
-  verbose: boolean,
+  onProgress: OnProgress,
   config?: InitConfig,
 ): Promise<void> {
   const pkgJsonPath = path.join(outputDir, 'package.json');
@@ -101,12 +101,10 @@ export async function actionInit(
   const packagesToAdd = ['filedist'];
   const addResolved = resolveCommand(agent, 'add', packagesToAdd);
   if (addResolved) {
-    spawnWithLog(addResolved.command, addResolved.args, outputDir, verbose, true);
+    spawnWithLog(addResolved.command, addResolved.args, outputDir, onProgress, true);
   }
 
-  if (verbose) {
-    console.log(`Updated: ${pkgJsonPath}`);
-    console.log(`Written: ${packageConfigPath}`);
-    console.log(`Created: ${binPath}`);
-  }
+  emitLog(onProgress, 'init', `Updated: ${pkgJsonPath}`);
+  emitLog(onProgress, 'init', `Written: ${packageConfigPath}`);
+  emitLog(onProgress, 'init', `Created: ${binPath}`);
 }

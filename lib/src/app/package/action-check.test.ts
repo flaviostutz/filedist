@@ -7,7 +7,7 @@ import yaml from 'js-yaml';
 import { jest } from '@jest/globals';
 
 import { installMockPackage } from '../fileset/test-utils';
-import { FiledistExtractEntry } from '../../shared/types';
+import { FiledistExtractEntry, ProgressEvent } from '../../shared/types';
 import { filterEntriesByPresets } from '../../shared/utils';
 import { writeManagedFilesForDir } from '../../adapters/connectors/lockfile/lockfile';
 
@@ -747,22 +747,28 @@ describe('actionCheck', () => {
       { package: 'verbose-check-pkg@1.0.0', output: { path: outputDir } },
     ];
 
+    const events: ProgressEvent[] = [];
     const consoleSpy = jest.spyOn(console, 'log').mockImplementation(jest.fn());
     try {
       const result = await actionCheck({
         entries,
         cwd: tmpDir,
         lockfilePath: path.join(tmpDir, '.filedist.lock'),
-        verbose: true,
+        onProgress: (e) => events.push(e),
       });
       expect(result.ok).toBe(1);
       expect(result.missing).toHaveLength(0);
       expect(result.conflict).toHaveLength(0);
 
-      const logs = consoleSpy.mock.calls.map((args) => args.join(' ')).join('\n');
-      expect(logs).toContain('[verbose] actionCheck: resolving files (cwd: .)');
-      expect(logs).toContain('[verbose] calculateDiff: out-verbose:');
+      const logs = events
+        .filter((e) => e.type === 'log')
+        .map((e) => `${e.scope}: ${e.message}`)
+        .join('\n');
+      expect(logs).toContain('actionCheck: resolving files (cwd: .)');
+      expect(logs).toContain('calculateDiff: out-verbose:');
       expect(logs).not.toContain(outputDir);
+      // the library never writes to the console by itself
+      expect(consoleSpy).not.toHaveBeenCalled();
     } finally {
       consoleSpy.mockRestore();
     }
@@ -794,7 +800,7 @@ describe('actionCheck', () => {
       entries,
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
-      verbose: true,
+      onProgress: () => void 0,
     });
     expect(result.ok).toBe(0);
     expect(result.missing).toHaveLength(1);
@@ -830,7 +836,8 @@ describe('actionCheck', () => {
       const filePath = args[0];
       if (typeof filePath === 'string' && filePath === pkgJsonPath) {
         pkgJsonCallCount += 1;
-        if (pkgJsonCallCount >= 2) {
+        // 1st read: install lookup, 2nd: cached-source detection for the fetch event, 3rd: sets scan
+        if (pkgJsonCallCount >= 3) {
           throw new SyntaxError('Simulated corrupt JSON');
         }
       }
@@ -847,7 +854,7 @@ describe('actionCheck', () => {
         entries,
         cwd: tmpDir,
         lockfilePath: path.join(tmpDir, '.filedist.lock'),
-        verbose: true,
+        onProgress: () => void 0,
       });
       expect(result).toBeDefined();
     } finally {
@@ -945,7 +952,7 @@ describe('actionCheck', () => {
       entries,
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
-      verbose: true,
+      onProgress: () => void 0,
     });
     // Both files are present and match — no drift
     expect(result.missing).not.toContain('parent.md');
@@ -1159,7 +1166,7 @@ describe('actionCheck — frozenLockfile', () => {
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
       localOnly: true,
-      verbose: true,
+      onProgress: () => void 0,
     });
 
     expect(result.ok).toBeGreaterThan(0);
@@ -1195,7 +1202,7 @@ describe('actionCheck — frozenLockfile', () => {
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
       localOnly: true,
-      verbose: true,
+      onProgress: () => void 0,
     });
 
     expect(result.missing).toHaveLength(1);
@@ -1221,7 +1228,7 @@ describe('actionCheck — frozenLockfile', () => {
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
       frozenLockfile: true,
-      verbose: true,
+      onProgress: () => void 0,
     });
 
     expect(result.ok).toBeGreaterThan(0);

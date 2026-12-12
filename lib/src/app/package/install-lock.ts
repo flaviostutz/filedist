@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import path from 'node:path';
 
 import { FiledistExtractEntry, ManagedFileMetadata, ResolvedFile } from '../../shared/types';
@@ -8,6 +7,7 @@ import {
   buildLockfileData,
   outputDirKey,
 } from '../../adapters/connectors/lockfile/lockfile';
+import { emitLog, OnProgress } from '../../shared/emit-log';
 
 import { serializeManagedEntries } from './install-metadata';
 
@@ -16,14 +16,17 @@ import { serializeManagedEntries } from './install-metadata';
  * This must happen before any readLockfile / readManagedFilesForDir calls so all
  * downstream reads get a valid (empty) lockfile rather than throwing.
  */
-export function recoverCorruptLockfile(lockfilePath: string): void {
+export function recoverCorruptLockfile(lockfilePath: string, onProgress?: OnProgress): void {
   try {
     readLockfile(lockfilePath);
   } catch {
     const lockName = path.basename(lockfilePath);
-    console.warn(
+    emitLog(
+      onProgress,
+      '',
       `Warning: ${lockName} is corrupt and will be recreated from scratch. ` +
         `Dependencies may be bumped to newer versions.`,
+      'error',
     );
     writeLockfile(lockfilePath, {
       version: 1,
@@ -36,7 +39,7 @@ export function recoverCorruptLockfile(lockfilePath: string): void {
 export function readFrozenLockState(
   lockfilePath: string,
   configEntries: FiledistExtractEntry[],
-  verbose: boolean,
+  onProgress: OnProgress,
 ): { lockedVersions: Map<string, string>; entries: FiledistExtractEntry[] } {
   const lockfileData = readLockfile(lockfilePath);
   if (!lockfileData) {
@@ -53,17 +56,17 @@ export function readFrozenLockState(
   // Use set definitions from lockfile if available
   if (lockfileData.sets && lockfileData.sets.length > 0) {
     entries = lockfileData.sets;
-    if (verbose) {
-      console.log(
-        `[verbose] actionInstall: frozen mode — using ${entries.length} set(s) from lock file`,
-      );
-    }
-  }
-  if (verbose) {
-    console.log(
-      `[verbose] actionInstall: using frozen lock file (${lockedVersions.size} package(s))`,
+    emitLog(
+      onProgress,
+      'actionInstall',
+      `frozen mode — using ${entries.length} set(s) from lock file`,
     );
   }
+  emitLog(
+    onProgress,
+    'actionInstall',
+    `using frozen lock file (${lockedVersions.size} package(s))`,
+  );
   return { lockedVersions, entries };
 }
 
@@ -121,7 +124,7 @@ export function writeInstallLockfile(
   resolvedPackages: Parameters<typeof buildLockfileData>[0],
   configEntries: FiledistExtractEntry[],
   managedFilesByOutputDir: Map<string, ManagedFileMetadata[]>,
-  verbose: boolean,
+  onProgress: OnProgress,
 ): void {
   const existingLock = readLockfile(lockfilePath) ?? {
     version: 1,
@@ -145,14 +148,14 @@ export function writeInstallLockfile(
     files: managedFilesMap,
   };
   writeLockfile(lockfilePath, updatedLock);
-  if (verbose) {
-    const pkgCount = Object.keys(updatedLock.packages).length;
-    const dirCount = Object.keys(managedFilesMap).length;
-    console.log(
-      `[verbose] actionInstall: lock file updated (${pkgCount} package(s), ` +
-        `${updatedLock.sets?.length ?? 0} set(s), ${dirCount} managed dir(s))`,
-    );
-  }
+  const pkgCount = Object.keys(updatedLock.packages).length;
+  const dirCount = Object.keys(managedFilesMap).length;
+  emitLog(
+    onProgress,
+    'actionInstall',
+    `lock file updated (${pkgCount} package(s), ` +
+      `${updatedLock.sets?.length ?? 0} set(s), ${dirCount} managed dir(s))`,
+  );
 }
 
 export function mergePackagesFromLockfile(

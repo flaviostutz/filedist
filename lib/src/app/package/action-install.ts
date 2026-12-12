@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import {
   BasicPackageOptions,
   DiffEntry,
@@ -6,10 +5,11 @@ import {
   FiledistExtractEntry,
   ProgressEvent,
 } from '../../shared/types';
-import { cleanupTempPackageJson } from '../../shared/utils';
+import { cleanupTempPackageJson } from '../../shared/package-install';
 import { isManagedFileEntry } from '../../adapters/connectors/symlinks/symlinks';
 import { createSourceRuntime } from '../../adapters/connectors/package-source/source';
 import { readLockfile } from '../../adapters/connectors/lockfile/lockfile';
+import { emitLog, OnProgress } from '../../shared/emit-log';
 
 import { resolveFilesDetailed } from './resolve-files';
 import { calculateDiff } from './calculate-diff';
@@ -65,10 +65,10 @@ export type InstallResult = {
  *    matches the lockfile — fail on any difference.
  */
 export async function actionInstall(options: InstallOptions): Promise<InstallResult> {
-  const { cwd, verbose = false, onProgress, dryRun } = options;
+  const { cwd, onProgress, dryRun } = options;
   const frozenLockfile = options.frozenLockfile ?? false;
   const { lockfilePath } = options;
-  const sourceRuntime = createSourceRuntime(cwd, verbose);
+  const sourceRuntime = createSourceRuntime(cwd, onProgress);
   const { lockedVersions, entries } = prepareLockState(options, frozenLockfile);
 
   const isDryRun = dryRun ?? entries.some((e) => e.output?.dryRun === true);
@@ -82,16 +82,13 @@ export async function actionInstall(options: InstallOptions): Promise<InstallRes
     // ── Phase 1: Resolve desired files ──────────────────────────────────────
     const resolved = await resolveFilesDetailed(entries, {
       cwd,
-      verbose,
       onProgress,
       sourceRuntime,
       lockedVersions,
     });
     const resolvedFiles = resolved.files;
     const { noSyncOutputDirs, relevantPackagesByOutputDir } = resolved;
-    if (verbose) {
-      console.log(`[verbose] actionInstall: resolved ${resolvedFiles.length} desired file(s)`);
-    }
+    emitLog(onProgress, 'actionInstall', `resolved ${resolvedFiles.length} desired file(s)`);
 
     // Supplement output dirs from the lockfile so files of removed packages are cleaned up.
     if (!frozenLockfile) {
@@ -104,18 +101,18 @@ export async function actionInstall(options: InstallOptions): Promise<InstallRes
     // ── Phase 2: Calculate diff ──────────────────────────────────────────────
     const diff = await calculateDiff(
       resolvedFiles,
-      verbose,
+      onProgress,
       cwd,
       relevantPackagesByOutputDir,
       true,
       lockfilePath,
     );
-    if (verbose) {
-      console.log(
-        `[verbose] actionInstall: diff ok=${diff.ok.length} missing=${diff.missing.length}` +
-          ` conflict=${diff.conflict.length} extra=${diff.extra.length}`,
-      );
-    }
+    emitLog(
+      onProgress,
+      'actionInstall',
+      `diff ok=${diff.ok.length} missing=${diff.missing.length}` +
+        ` conflict=${diff.conflict.length} extra=${diff.extra.length}`,
+    );
 
     const missing = diff.missing.filter((entry) => entry.desired);
     const ok = diff.ok.filter((entry) => entry.desired);
@@ -129,29 +126,29 @@ export async function actionInstall(options: InstallOptions): Promise<InstallRes
         relevantPackagesByOutputDir.keys(),
       );
     }
-    if (!isDryRun) assertNoUnmanagedConflicts(conflicts, verbose);
+    if (!isDryRun) assertNoUnmanagedConflicts(conflicts, onProgress);
 
     countExpectedChanges(result, diff, noSyncOutputDirs, missing, ok, conflicts);
     if (isDryRun) return result;
 
     // ── Phase 3: Apply disk changes ──────────────────────────────────────────
     result.deleted += await applyChanges({
-      options: { ...options, verbose, onProgress },
+      options: { ...options, onProgress },
       frozenLockfile,
       diff,
       changes: { missing, ok, conflicts },
       resolved,
     });
-    if (verbose) {
-      console.log(
-        `[verbose] actionInstall: complete — added=${result.added} modified=${result.modified}` +
-          ` deleted=${result.deleted} skipped=${result.skipped}`,
-      );
-    }
+    emitLog(
+      onProgress,
+      'actionInstall',
+      `complete — added=${result.added} modified=${result.modified}` +
+        ` deleted=${result.deleted} skipped=${result.skipped}`,
+    );
     return result;
   } finally {
     sourceRuntime.cleanup();
-    cleanupTempPackageJson(cwd, verbose);
+    cleanupTempPackageJson(cwd, onProgress);
   }
 }
 
@@ -159,17 +156,17 @@ function prepareLockState(
   options: InstallOptions,
   frozenLockfile: boolean,
 ): { lockedVersions?: Map<string, string>; entries: FiledistExtractEntry[] } {
-  const { lockfilePath, entries: configEntries, verbose = false } = options;
-  if (frozenLockfile) return readFrozenLockState(lockfilePath, configEntries, verbose);
-  if (configEntries.some((e) => e.output?.force === true)) recoverCorruptLockfile(lockfilePath);
+  const { lockfilePath, entries: configEntries, onProgress } = options;
+  if (frozenLockfile) return readFrozenLockState(lockfilePath, configEntries, onProgress);
+  if (configEntries.some((e) => e.output?.force === true)) {
+    recoverCorruptLockfile(lockfilePath, onProgress);
+  }
   return { entries: configEntries };
 }
 
 /** Pre-flight: detect unmanaged-file conflicts before any disk writes. */
-function assertNoUnmanagedConflicts(conflicts: DiffEntry[], verbose: boolean): void {
-  if (verbose) {
-    console.log(`[verbose] actionInstall: checking for possible file conflicts...`);
-  }
+function assertNoUnmanagedConflicts(conflicts: DiffEntry[], onProgress: OnProgress): void {
+  emitLog(onProgress, 'actionInstall', `checking for possible file conflicts...`);
   for (const entry of conflicts) {
     const desired = entry.desired!;
     const isUnmanagedConflict = !entry.existing && desired.managed;
@@ -215,7 +212,7 @@ type ApplyContext = {
 
 /** Apply disk changes, symlinks, metadata and lock file. Returns the number of stale symlinks removed. */
 async function applyChanges(ctx: ApplyContext): Promise<number> {
-  const { cwd, lockfilePath, onProgress, verbose = false, entries } = ctx.options;
+  const { cwd, lockfilePath, onProgress, entries } = ctx.options;
   const { diff, resolved, frozenLockfile, changes } = ctx;
   const { missing, ok, conflicts } = changes;
   const {
@@ -228,24 +225,21 @@ async function applyChanges(ctx: ApplyContext): Promise<number> {
     ...resolvedFiles.map((f) => f.outputDir),
     ...relevantPackagesByOutputDir.keys(),
   ]);
-  if (verbose) console.log(`[verbose] actionInstall: applying file changes...`);
+  emitLog(onProgress, 'actionInstall', `applying file changes...`);
   deleteExtraFiles(diff.extra, noSyncOutputDirs, onProgress);
   addMissingFiles(missing, onProgress);
   emitSkippedForOk(ok, onProgress);
   resolveConflicts(conflicts, onProgress);
 
-  if (verbose) {
-    console.log(`[verbose] actionInstall: applying symlinks and content replacements...`);
-  }
+  emitLog(onProgress, 'actionInstall', `applying symlinks and content replacements...`);
   const applied = await applyOutputDirs(outputDirs, {
     cwd,
     lockfilePath,
-    verbose,
+    onProgress,
     diff,
     resolvedFiles,
     relevantPackagesByOutputDir,
     noSyncOutputDirs,
-    onProgress,
   });
 
   // Skip lock file writes in frozen mode (dry-run never reaches this point).
@@ -256,7 +250,7 @@ async function applyChanges(ctx: ApplyContext): Promise<number> {
       resolvedPackages,
       entries,
       applied.managedFilesByOutputDir,
-      verbose,
+      onProgress,
     );
   }
   return applied.removedSymlinks;

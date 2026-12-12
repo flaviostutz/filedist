@@ -38,34 +38,50 @@ describe('runInit — output directory resolution', () => {
   it('uses resolved --output path as outputDir', async () => {
     await runInit(null, ['--output', 'my-pkg'], '/cwd');
     const expectedDir = path.resolve('/cwd', 'my-pkg');
-    expect(mockActionInit).toHaveBeenCalledWith(expectedDir, false, expect.any(Object));
+    expect(mockActionInit).toHaveBeenCalledWith(
+      expectedDir,
+      expect.any(Function),
+      expect.any(Object),
+    );
   });
 
   it('defaults to cwd when --output is not given', async () => {
     await runInit(null, [], '/cwd');
-    expect(mockActionInit).toHaveBeenCalledWith('/cwd', false, expect.any(Object));
+    expect(mockActionInit).toHaveBeenCalledWith('/cwd', expect.any(Function), expect.any(Object));
   });
 
   it('resolves absolute --output path without prepending cwd', async () => {
     await runInit(null, ['--output', '/absolute/path'], '/cwd');
-    expect(mockActionInit).toHaveBeenCalledWith('/absolute/path', false, expect.any(Object));
+    expect(mockActionInit).toHaveBeenCalledWith(
+      '/absolute/path',
+      expect.any(Function),
+      expect.any(Object),
+    );
   });
 });
 
 describe('runInit — verbose flag', () => {
-  it('passes verbose=true when --verbose flag given', async () => {
-    await runInit(null, ['--verbose'], '/cwd');
-    expect(mockActionInit).toHaveBeenCalledWith('/cwd', true, expect.any(Object));
+  const logEvent = { type: 'log', level: 'debug', scope: 'init', message: 'step' } as const;
+
+  const printedWith = async (argv: string[]): Promise<boolean> => {
+    const spy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    await runInit(null, argv, '/cwd');
+    mockActionInit.mock.calls[0][1]?.(logEvent);
+    const printed = spy.mock.calls.some((c) => c[0] === '[verbose] init: step');
+    spy.mockRestore();
+    return printed;
+  };
+
+  it('prints debug logs when --verbose flag given (observability)', async () => {
+    expect(await printedWith(['--verbose'])).toBe(true);
   });
 
-  it('passes verbose=true when -v flag given', async () => {
-    await runInit(null, ['-v'], '/cwd');
-    expect(mockActionInit).toHaveBeenCalledWith('/cwd', true, expect.any(Object));
+  it('prints debug logs when -v flag given (observability)', async () => {
+    expect(await printedWith(['-v'])).toBe(true);
   });
 
-  it('passes verbose=false when no verbose flag', async () => {
-    await runInit(null, [], '/cwd');
-    expect(mockActionInit).toHaveBeenCalledWith('/cwd', false, expect.any(Object));
+  it('hides debug logs when no verbose flag (observability)', async () => {
+    expect(await printedWith([])).toBe(false);
   });
 });
 
@@ -74,7 +90,7 @@ describe('runInit — --files and --packages forwarding', () => {
     await runInit(null, ['--files', 'docs/**,data/**'], '/cwd');
     expect(mockActionInit).toHaveBeenCalledWith(
       '/cwd',
-      false,
+      expect.any(Function),
       expect.objectContaining({ files: ['docs/**', 'data/**'] }),
     );
   });

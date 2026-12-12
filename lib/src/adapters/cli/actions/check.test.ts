@@ -167,9 +167,24 @@ describe('runCheck — options forwarding', () => {
     expect(callArg.entries).toHaveLength(0);
   });
 
-  it('passes verbose=true when --verbose flag given', async () => {
+  it('prints debug logs only when --verbose is given (observability)', async () => {
+    const spy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const logEvent = {
+      type: 'log',
+      level: 'debug',
+      scope: 'actionCheck',
+      message: 'step',
+    } as const;
+
     await runCheck(['--verbose'], '/cwd', path.join('/cwd', '.filedist.lock'));
-    expect(mockActionCheck.mock.calls[0][0].verbose).toBe(true);
+    mockActionCheck.mock.calls[0][0].onProgress?.(logEvent);
+    expect(spy).toHaveBeenCalledWith('[verbose] actionCheck: step');
+
+    spy.mockClear();
+    await runCheck([], '/cwd', path.join('/cwd', '.filedist.lock'));
+    mockActionCheck.mock.calls[1][0].onProgress?.(logEvent);
+    expect(spy).not.toHaveBeenCalledWith('[verbose] actionCheck: step');
+    spy.mockRestore();
   });
 });
 

@@ -57,7 +57,7 @@ describe('calculateDiff', () => {
   });
 
   it('returns empty result for empty resolved files', async () => {
-    const result = await calculateDiff([], false);
+    const result = await calculateDiff([], void 0);
     expect(result.ok).toHaveLength(0);
     expect(result.missing).toHaveLength(0);
     expect(result.extra).toHaveLength(0);
@@ -68,7 +68,7 @@ describe('calculateDiff', () => {
     writeFile(pkgDir, 'guide.md', '# Guide');
     const resolved = [buildResolvedFile('guide.md')];
 
-    const result = await calculateDiff(resolved, false);
+    const result = await calculateDiff(resolved, void 0);
 
     expect(result.missing).toHaveLength(1);
     expect(result.missing[0].relPath).toBe('guide.md');
@@ -94,7 +94,7 @@ describe('calculateDiff', () => {
 
     const result = await calculateDiff(
       resolved,
-      false,
+      void 0,
       tmpDir,
       void 0,
       void 0,
@@ -127,7 +127,7 @@ describe('calculateDiff', () => {
 
     const result = await calculateDiff(
       resolved,
-      false,
+      void 0,
       tmpDir,
       void 0,
       void 0,
@@ -147,7 +147,7 @@ describe('calculateDiff', () => {
 
     const resolved = [buildResolvedFile('guide.md', { managed: true })];
 
-    const result = await calculateDiff(resolved, false);
+    const result = await calculateDiff(resolved, void 0);
 
     expect(result.conflict).toHaveLength(1);
     expect(result.conflict[0].conflictReasons).toContain('managed');
@@ -173,7 +173,7 @@ describe('calculateDiff', () => {
 
     const result = await calculateDiff(
       resolved,
-      false,
+      void 0,
       tmpDir,
       void 0,
       void 0,
@@ -204,7 +204,7 @@ describe('calculateDiff', () => {
 
     const result = await calculateDiff(
       resolved,
-      false,
+      void 0,
       tmpDir,
       void 0,
       void 0,
@@ -234,7 +234,7 @@ describe('calculateDiff', () => {
 
     const result = await calculateDiff(
       resolved,
-      false,
+      void 0,
       tmpDir,
       void 0,
       void 0,
@@ -275,7 +275,7 @@ describe('calculateDiff', () => {
 
     const result = await calculateDiff(
       resolved,
-      false,
+      void 0,
       tmpDir,
       void 0,
       void 0,
@@ -304,7 +304,7 @@ describe('calculateDiff', () => {
 
     const result = await calculateDiff(
       [],
-      false,
+      void 0,
       tmpDir,
       relevantPackagesByOutputDir,
       void 0,
@@ -357,7 +357,7 @@ describe('calculateDiff', () => {
 
     const result = await calculateDiff(
       resolved,
-      false,
+      void 0,
       tmpDir,
       void 0,
       void 0,
@@ -390,7 +390,7 @@ describe('calculateDiff', () => {
     // compareWithSource=true (extraction mode): mutable existing → content check always skipped
     const result = await calculateDiff(
       resolved,
-      true,
+      void 0,
       tmpDir,
       void 0,
       void 0,

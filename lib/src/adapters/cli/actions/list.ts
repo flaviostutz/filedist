@@ -24,7 +24,6 @@ export async function runList(
   const files = actionList({
     cwd,
     outputDir: parsed.output ?? cwd,
-    verbose: parsed.verbose,
     lockfilePath,
   });
 

@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -11,6 +10,7 @@ import {
 } from '../../shared/types';
 import { ensureDir, formatDisplayPath, hashFileSync, shortenChecksum } from '../../shared/utils';
 import { applyContentReplacements } from '../package/content-replacements';
+import { emitLog, OnProgress } from '../../shared/emit-log';
 
 import { writeMarker, markerPath } from './markers';
 import { addToGitignore } from './gitignore';
@@ -42,7 +42,7 @@ export async function execute(
   existingMarker: ManagedFileMetadata[],
 
   _cwd?: string,
-  verbose?: boolean,
+  onProgress?: OnProgress,
 ): Promise<ExecuteResult> {
   const dryRun = outputConfig.dryRun ?? false;
   const unmanaged = outputConfig.managed === false;
@@ -60,11 +60,7 @@ export async function execute(
 
   // Write toAdd files
   for (const op of map.toAdd) {
-    if (verbose) {
-      console.log(
-        `[verbose] execute: adding file ${formatDisplayPath(op.destPath, displayBaseDir)}`,
-      );
-    }
+    emitLog(onProgress, 'execute', `adding file ${formatDisplayPath(op.destPath, displayBaseDir)}`);
     if (!dryRun) {
       ensureDir(path.dirname(op.destPath));
       // Make writable if it exists (should be rare for toAdd, but defensive)
@@ -82,11 +78,11 @@ export async function execute(
 
   // Write toModify files
   for (const op of map.toModify) {
-    if (verbose) {
-      console.log(
-        `[verbose] execute: modifying file ${formatDisplayPath(op.destPath, displayBaseDir)}`,
-      );
-    }
+    emitLog(
+      onProgress,
+      'execute',
+      `modifying file ${formatDisplayPath(op.destPath, displayBaseDir)}`,
+    );
     if (!dryRun) {
       ensureDir(path.dirname(op.destPath));
       if (fs.existsSync(op.destPath)) {
@@ -108,11 +104,11 @@ export async function execute(
   // Apply content replacements BEFORE computing checksums so stored hashes reflect
   // the final on-disk content (including any in-place text substitutions).
   if (!dryRun && outputConfig.contentReplacements && outputConfig.contentReplacements.length > 0) {
-    if (verbose) {
-      console.log(
-        `[verbose] execute: applying ${outputConfig.contentReplacements.length} content replacement(s) in ${formatDisplayPath(outputDir, displayBaseDir)}`,
-      );
-    }
+    emitLog(
+      onProgress,
+      'execute',
+      `applying ${outputConfig.contentReplacements.length} content replacement(s) in ${formatDisplayPath(outputDir, displayBaseDir)}`,
+    );
     await applyContentReplacements(outputDir, outputConfig.contentReplacements);
   }
 
@@ -143,20 +139,20 @@ export async function execute(
       });
     }
 
-    if (verbose) {
-      console.log(
-        `[verbose] execute: writing marker file at ${formatDisplayPath(marker, displayBaseDir)} (${updatedEntries.length} entries)`,
-      );
-    }
+    emitLog(
+      onProgress,
+      'execute',
+      `writing marker file at ${formatDisplayPath(marker, displayBaseDir)} (${updatedEntries.length} entries)`,
+    );
     await writeMarker(marker, updatedEntries);
 
     if (updateGitignore) {
       const managedPaths = updatedEntries.map((m) => m.path);
-      if (verbose) {
-        console.log(
-          `[verbose] execute: updating .gitignore at ${formatDisplayPath(outputDir, displayBaseDir)} (${managedPaths.length} paths)`,
-        );
-      }
+      emitLog(
+        onProgress,
+        'execute',
+        `updating .gitignore at ${formatDisplayPath(outputDir, displayBaseDir)} (${managedPaths.length} paths)`,
+      );
       await addToGitignore(outputDir, managedPaths);
     }
   }
@@ -168,22 +164,16 @@ export async function execute(
  * Delete a list of files from disk and make them writable first.
  * Used for deferred deletions after all filesets have been processed.
  */
-export async function deleteFiles(filePaths: string[], verbose?: boolean): Promise<void> {
+export async function deleteFiles(filePaths: string[], onProgress?: OnProgress): Promise<void> {
   for (const filePath of filePaths) {
     if (!fs.existsSync(filePath)) continue;
-    if (verbose) {
-      console.log(`[verbose] execute: deleting file ${formatDisplayPath(filePath)}`);
-    }
+    emitLog(onProgress, 'execute', `deleting file ${formatDisplayPath(filePath)}`);
     try {
       fs.chmodSync(filePath, 0o644);
       fs.unlinkSync(filePath);
     } catch (error) {
       // Ignore errors for files that could not be deleted
-      if (verbose) {
-        console.error(
-          `[verbose] execute: failed to delete ${formatDisplayPath(filePath)}: ${error}`,
-        );
-      }
+      emitLog(onProgress, 'execute', `failed to delete ${formatDisplayPath(filePath)}: ${error}`);
     }
   }
 }

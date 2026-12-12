@@ -4,6 +4,7 @@ import path from 'node:path';
 import { minimatch } from 'minimatch';
 
 import { ManagedFileMetadata, ResolvedFile, SymlinkConfig } from '../../../shared/types';
+import { emitLog, OnProgress } from '../../../shared/emit-log';
 import { ensureDir, hashBuffer, shortenChecksum } from '../../../shared/utils';
 
 export type ManagedSymlinkTarget = ManagedFileMetadata & {
@@ -15,7 +16,11 @@ export type ManagedSymlinkTarget = ManagedFileMetadata & {
  * Each matching source is symlinked into the target directory.
  * Symlinks are created as relative paths.
  */
-export async function createSymlinks(outputDir: string, configs: SymlinkConfig[]): Promise<void> {
+export async function createSymlinks(
+  outputDir: string,
+  configs: SymlinkConfig[],
+  onProgress?: OnProgress,
+): Promise<void> {
   for (const config of configs) {
     const targetDir = path.resolve(outputDir, config.target);
     ensureDir(targetDir);
@@ -47,9 +52,11 @@ export async function createSymlinks(outputDir: string, configs: SymlinkConfig[]
         }
 
         const message = error instanceof Error ? error.message : String(error);
-        // eslint-disable-next-line no-console
-        console.warn(
+        emitLog(
+          onProgress,
+          'symlinks',
           `Failed to create symlink on Windows for ${linkPath} -> ${srcAbsPath}: ${message}`,
+          'error',
         );
       }
     }
@@ -130,6 +137,7 @@ export async function removeStaleSymlinks(
   outputDir: string,
   managedEntries: ManagedFileMetadata[],
   desiredPaths: Set<string>,
+  onProgress?: OnProgress,
 ): Promise<string[]> {
   const removed: string[] = [];
   const seen = new Set<string>();
@@ -146,9 +154,7 @@ export async function removeStaleSymlinks(
       fs.unlinkSync(linkPath);
       removed.push(entry.path);
     } catch {
-      // eslint-disable-next-line no-console
-      console.log(`Failed to remove stale symlink at ${linkPath}`);
-      // ignore
+      emitLog(onProgress, 'symlinks', `Failed to remove stale symlink at ${linkPath}`, 'error');
     }
   }
 

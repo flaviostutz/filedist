@@ -45,7 +45,7 @@ afterEach(() => {
 describe('actionInit', () => {
   it('creates package.json in a new directory', async () => {
     const outputDir = path.join(tmpDir, 'my-data-pkg');
-    await actionInit(outputDir, false);
+    await actionInit(outputDir, void 0);
 
     const pkgJson = JSON.parse(fs.readFileSync(path.join(outputDir, 'package.json')).toString());
     expect(pkgJson.name).toBe('my-data-pkg');
@@ -55,7 +55,7 @@ describe('actionInit', () => {
 
   it('creates bin/filedist.js shim', async () => {
     const outputDir = path.join(tmpDir, 'my-pkg');
-    await actionInit(outputDir, false);
+    await actionInit(outputDir, void 0);
 
     const binPath = path.join(outputDir, 'bin', 'filedist.js');
     expect(fs.existsSync(binPath)).toBe(true);
@@ -75,7 +75,7 @@ describe('actionInit', () => {
       }),
     );
 
-    await actionInit(outputDir, false);
+    await actionInit(outputDir, void 0);
 
     const pkgJson = JSON.parse(fs.readFileSync(path.join(outputDir, 'package.json')).toString());
     expect(pkgJson.name).toBe('existing-pkg');
@@ -92,26 +92,30 @@ describe('actionInit', () => {
       '#!/usr/bin/env node\n// existing',
     );
 
-    await actionInit(outputDir, false);
+    await actionInit(outputDir, void 0);
 
     const content = fs.readFileSync(path.join(outputDir, 'bin', 'filedist.js'), 'utf8');
     expect(content).toContain('// existing');
   });
 
-  it('logs updated files when verbose=true', async () => {
+  it('emits log events for updated files (observability)', async () => {
     const outputDir = path.join(tmpDir, 'verbose-pkg');
+    const messages: string[] = [];
     const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
 
-    await actionInit(outputDir, true);
+    await actionInit(outputDir, (e) => {
+      if (e.type === 'log') messages.push(e.message);
+    });
 
-    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('package.json'));
-    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('filedist.js'));
+    expect(messages.join('\n')).toContain('package.json');
+    expect(messages.join('\n')).toContain('filedist.js');
+    expect(consoleSpy).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
 
   it('adds --files patterns to package.json files list and filedist sets', async () => {
     const outputDir = path.join(tmpDir, 'files-pkg');
-    await actionInit(outputDir, false, { files: ['docs/**', 'data/**'] });
+    await actionInit(outputDir, void 0, { files: ['docs/**', 'data/**'] });
 
     const pkgJson = JSON.parse(fs.readFileSync(path.join(outputDir, 'package.json')).toString());
     expect(pkgJson.files).toContain('docs/**');
@@ -126,7 +130,7 @@ describe('actionInit', () => {
 
   it('runs package manager add for filedist after writing package.json', async () => {
     const outputDir = path.join(tmpDir, 'install-pkg');
-    await actionInit(outputDir, false);
+    await actionInit(outputDir, void 0);
 
     expect(mockSpawnSync).toHaveBeenCalledTimes(1);
     expect(mockSpawnSync.mock.calls[0][0]).toBeTruthy();

@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +7,7 @@ import { readManagedGitignoreEntries } from '../fileset/gitignore';
 import { hashFile, isBinaryFile, formatDisplayPath, shortenChecksum } from '../../shared/utils';
 import { readManagedFilesForDir } from '../../adapters/connectors/lockfile/lockfile';
 import { collectManagedSymlinkTargets } from '../../adapters/connectors/symlinks/symlinks';
+import { emitLog, OnProgress } from '../../shared/emit-log';
 
 import { applyContentReplacementsToBuffer } from './content-replacements';
 
@@ -22,7 +22,7 @@ import { applyContentReplacementsToBuffer } from './content-replacements';
  */
 export async function calculateDiff(
   resolvedFiles: ResolvedFile[],
-  verbose?: boolean,
+  onProgress?: OnProgress,
   cwd?: string,
   relevantPackagesByOutputDir?: Map<string, Set<string>>,
   compareWithSource?: boolean,
@@ -61,13 +61,13 @@ export async function calculateDiff(
       lockfilePath,
     );
 
-    if (verbose) {
-      console.log(
-        `[verbose] calculateDiff: ${formatDisplayPath(outputDir, cwd)}: ` +
-          `ok=${result.ok.length} missing=${result.missing.length} ` +
-          `conflict=${result.conflict.length} extra=${result.extra.length}`,
-      );
-    }
+    emitLog(
+      onProgress,
+      'calculateDiff',
+      `${formatDisplayPath(outputDir, cwd)}: ` +
+        `ok=${result.ok.length} missing=${result.missing.length} ` +
+        `conflict=${result.conflict.length} extra=${result.extra.length}`,
+    );
   }
 
   return result;

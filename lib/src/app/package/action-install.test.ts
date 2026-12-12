@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1722,7 +1723,7 @@ describe('actionInstall', () => {
       ],
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
-      verbose: true,
+      onProgress: () => void 0,
     });
 
     expect(result.added).toBeGreaterThan(0);
@@ -1748,7 +1749,7 @@ describe('actionInstall', () => {
       ],
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
-      verbose: true,
+      onProgress: () => void 0,
     });
 
     // Remove 'del.md' from the package to trigger a deferred delete on re-extract
@@ -1772,7 +1773,6 @@ describe('actionInstall', () => {
       ],
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
-      verbose: true,
       onProgress: (e) => events.push(e.type),
     });
 
@@ -1817,7 +1817,7 @@ describe('actionInstall', () => {
       ],
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
-      verbose: true,
+      onProgress: () => void 0,
     });
 
     expect(result.added).toBeGreaterThan(0);
@@ -1858,7 +1858,7 @@ describe('actionInstall', () => {
         ],
         cwd: tmpDir,
         lockfilePath: path.join(tmpDir, '.filedist.lock'),
-        verbose: true,
+        onProgress: () => void 0,
       }),
     ).rejects.toThrow('Conflict');
 
@@ -2051,6 +2051,7 @@ describe('actionInstall — lock file', () => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const outputDir = path.join(tmpDir, 'output');
+    const errors: string[] = [];
 
     await actionInstall({
       entries: [
@@ -2061,10 +2062,14 @@ describe('actionInstall — lock file', () => {
       ],
       cwd: tmpDir,
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
+      onProgress: (e) => {
+        if (e.type === 'log' && e.level === 'error') errors.push(e.message);
+      },
     });
 
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('corrupt'));
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('recreated from scratch'));
+    expect(errors.join('\n')).toContain('corrupt');
+    expect(errors.join('\n')).toContain('recreated from scratch');
+    expect(warnSpy).not.toHaveBeenCalled();
     const recreatedLockData = yaml.load(fs.readFileSync(lockPath, 'utf8')) as LockfileData;
     expect(recreatedLockData.version).toBe(1);
     expect(recreatedLockData.packages[PKG]).toBeDefined();
@@ -2264,4 +2269,74 @@ describe('actionInstall — frozenLockfile', () => {
     };
     expect(lockRaw.packages[spec]).toBe('0');
   }, 30_000);
+});
+
+describe('actionInstall — source fetch progress', () => {
+  let tmpDir: string;
+  let repoDir: string;
+
+  const git = (cwd: string, ...args: string[]): void => {
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.email=t@example.com',
+        '-c',
+        'user.name=t',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { cwd, stdio: 'pipe' },
+    );
+  };
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'filedist-install-fetch-'));
+    repoDir = path.join(tmpDir, 'repo');
+    fs.mkdirSync(path.join(repoDir, 'docs'), { recursive: true });
+    fs.writeFileSync(path.join(repoDir, 'docs', 'a.md'), '# a');
+    git(repoDir, 'init', '-q', '-b', 'main');
+    git(repoDir, 'add', '.');
+    git(repoDir, 'commit', '-q', '-m', 'init');
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  const installFromRepo = async (dryRun: boolean): Promise<ProgressEvent[]> => {
+    const events: ProgressEvent[] = [];
+    await actionInstall({
+      entries: [
+        {
+          package: `git:file://${repoDir}@main`,
+          selector: { files: ['docs/**'] },
+          output: { path: path.join(tmpDir, 'out'), gitignore: false },
+        },
+      ],
+      cwd: tmpDir,
+      lockfilePath: path.join(tmpDir, '.filedist.lock'),
+      dryRun,
+      onProgress: (e) => events.push(e),
+    });
+    return events;
+  };
+
+  it('git install reports the fetch and then file events (acceptance)', async () => {
+    const events = await installFromRepo(false);
+    const flow = events
+      .filter((e) => e.type.startsWith('source-fetch') || e.type === 'file-added')
+      .map((e) =>
+        e.type.startsWith('source-fetch') ? `${e.type}:${(e as { phase: string }).phase}` : e.type,
+      );
+    expect(flow).toEqual(['source-fetch-start:fetch', 'source-fetch-end:fetch', 'file-added']);
+    expect(fs.existsSync(path.join(tmpDir, 'out', 'docs', 'a.md'))).toBe(true);
+  }, 60_000);
+
+  it('dry-run still reports fetch events (edge case)', async () => {
+    const events = await installFromRepo(true);
+    expect(events.filter((e) => e.type === 'source-fetch-end').length).toBeGreaterThan(0);
+    expect(fs.existsSync(path.join(tmpDir, 'out', 'docs', 'a.md'))).toBe(false);
+  }, 60_000);
 });

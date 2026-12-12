@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { parseArgv } from '../argv';
 import { printUsage } from '../usage';
-import { formatProgressFile } from '../progress';
+import { createProgressPrinter } from '../progress';
 import { actionRemove } from '../../../app/package/action-remove';
 
 /**
@@ -63,11 +63,7 @@ export async function runRemove(
       lockfilePath,
       configFilePath: resolvedConfigFilePath,
       dryRun: parsed.dryRun,
-      verbose: parsed.verbose,
-      onProgress: (event) => {
-        if (parsed.silent) return;
-        if (event.type === 'file-deleted') console.log(`  - ${formatProgressFile(event)}`);
-      },
+      onProgress: createProgressPrinter({ verbose: parsed.verbose, silent: parsed.silent }),
     });
     console.log(
       `Remove complete: ${summary.removedEntries} config entries removed, ` +
@@ -87,13 +83,7 @@ export async function runRemove(
     lockfilePath,
     configFilePath: resolvedConfigFilePath,
     dryRun: parsed.dryRun,
-    verbose: parsed.verbose,
-    onProgress: (event: import('../../../shared/types').ProgressEvent) => {
-      if (parsed.silent) return;
-      if (event.type === 'file-added') console.log(`  + ${formatProgressFile(event)}`);
-      else if (event.type === 'file-modified') console.log(`  ~ ${formatProgressFile(event)}`);
-      else if (event.type === 'file-deleted') console.log(`  - ${formatProgressFile(event)}`);
-    },
+    onProgress: createProgressPrinter({ verbose: parsed.verbose, silent: parsed.silent }),
   });
 
   console.log(

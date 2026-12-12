@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
+import { ProgressEvent } from '../../../shared/types';
+
 import {
   collectManagedSymlinkEntries,
   createSymlinks,
@@ -85,6 +87,7 @@ describe('createSymlinks', () => {
     });
     // eslint-disable-next-line @typescript-eslint/no-empty-function
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const events: ProgressEvent[] = [];
     const originalPlatform = process.platform;
 
     Object.defineProperty(process, 'platform', {
@@ -94,12 +97,19 @@ describe('createSymlinks', () => {
 
     try {
       await expect(
-        createSymlinks(outputDir, [{ source: 'docs/README.md', target: '../links' }]),
+        createSymlinks(outputDir, [{ source: 'docs/README.md', target: '../links' }], (e) =>
+          events.push(e),
+        ),
       ).resolves.toBeUndefined();
 
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining(`Failed to create symlink on Windows for ${linkPath}`),
+      expect(events).toContainEqual(
+        expect.objectContaining({
+          type: 'log',
+          level: 'error',
+          message: expect.stringContaining(`Failed to create symlink on Windows for ${linkPath}`),
+        }),
       );
+      expect(warnSpy).not.toHaveBeenCalled();
       expect(fs.existsSync(linkPath)).toBe(false);
     } finally {
       Object.defineProperty(process, 'platform', {

@@ -4,7 +4,6 @@ import { readManagedFilesForDir } from '../../adapters/connectors/lockfile/lockf
 export type ListOptions = {
   cwd: string;
   outputDir: string;
-  verbose?: boolean;
   /** Absolute path to the lock file. */
   lockfilePath: string;
 };

@@ -172,8 +172,14 @@ describe('runRemove — options forwarding', () => {
       path.join('/cwd', '.filedist.lock'),
       path.join('/cwd', '.filedist.yml'),
     );
+    mockActionRemove.mock.calls[0][0].onProgress?.({
+      type: 'log',
+      level: 'debug',
+      scope: 'actionRemove',
+      message: 'step',
+    });
+    expect(spy).toHaveBeenCalledWith('[verbose] actionRemove: step');
     spy.mockRestore();
-    expect(mockActionRemove.mock.calls[0][0].verbose).toBe(true);
   });
 
   it('passes outputPath when --output flag given', async () => {

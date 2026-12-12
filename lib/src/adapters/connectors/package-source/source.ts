@@ -1,13 +1,19 @@
-/* eslint-disable no-console */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { FiledistExtractEntry } from '../../../shared/types';
-import { formatDisplayPath, installOrUpgradePackage, spawnWithLog } from '../../../shared/utils';
+import { formatDisplayPath } from '../../../shared/utils';
+import {
+  getInstalledIfSatisfies,
+  installOrUpgradePackage,
+  spawnWithLog,
+} from '../../../shared/package-install';
+import { emitLog, OnProgress, redactUrl } from '../../../shared/emit-log';
 
 import { PackageTarget, parsePackageTarget } from './package-spec';
+import { FetchInfo, trackFetch } from './fetch-tracking';
 
 export { parsePackageTarget };
 export type { PackageTarget };
@@ -37,13 +43,19 @@ export type SourceRuntime = {
     { source: 'npm' | 'git' | 'local'; resolvedVersion: string }
   >;
   /**
+   * Announce the packages that are about to be resolved so progress messages can show
+   * `[n/total]`. Local packages and specs already announced are not counted again, so
+   * calling this again for nested sets makes the total grow.
+   */
+  expectSources: (entries: FiledistExtractEntry[]) => void;
+  /**
    * Pin exact versions for known specs. When set, resolvePackage substitutes
    * the pinned version instead of resolving from npm/git registries.
    */
   setLockedVersions: (locked: Map<string, string>) => void;
 };
 
-export function createSourceRuntime(cwd: string, verbose = false): SourceRuntime {
+export function createSourceRuntime(cwd: string, onProgress?: OnProgress): SourceRuntime {
   const packageCache = new Map<string, ResolvedPackageSource>();
   const cloneDirs = new Set<string>();
   let tempRoot = '';
@@ -56,12 +68,17 @@ export function createSourceRuntime(cwd: string, verbose = false): SourceRuntime
 
   let lockedVersions: Map<string, string> | undefined;
 
+  // Progress bookkeeping: position of each fetched source and how many are expected in total
+  const announcedSpecs = new Set<string>();
+  const fetchedSources = new Set<string>();
+  let fetchCount = 0;
+  // Per git clone dir: what is needed to report the later "files" phase of the same source
+  const fetchInfoByPath = new Map<string, FetchInfo>();
+
   const ensureTempRoot = (): string => {
     if (!tempRoot) {
       tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'filedist-git-'));
-      if (verbose) {
-        console.log(`[verbose] source: using temp git directory ${tempRoot}`);
-      }
+      emitLog(onProgress, 'source', `using temp git directory ${tempRoot}`);
     }
     return tempRoot;
   };
@@ -103,16 +120,36 @@ export function createSourceRuntime(cwd: string, verbose = false): SourceRuntime
         }
       }
 
-      let resolved: Promise<ResolvedPackageSource>;
-      if (target.source === 'git') {
-        resolved = resolveGitPackage(target, cwd, ensureTempRoot, verbose, sparsePatterns);
-      } else if (target.source === 'local') {
-        resolved = Promise.resolve(resolveLocalPackage(target, cwd));
+      let fetchInfo: FetchInfo | undefined;
+      let fetchSource: () => Promise<ResolvedPackageSource>;
+      if (target.source === 'local') {
+        fetchSource = async (): Promise<ResolvedPackageSource> => resolveLocalPackage(target, cwd);
       } else {
-        resolved = resolveNpmPackage(target, upgrade, cwd, verbose);
+        fetchCount++;
+        const sourceKey = `${target.source}|${target.packageName}|${target.requestedVersion ?? ''}`;
+        fetchInfo = {
+          source: redactUrl(originalSpec),
+          index: fetchCount,
+          total: Math.max(announcedSpecs.size, fetchCount),
+          additional: fetchedSources.has(sourceKey),
+        };
+        fetchedSources.add(sourceKey);
+        fetchSource =
+          target.source === 'git'
+            ? async (): Promise<ResolvedPackageSource> =>
+                resolveGitPackage(target, cwd, ensureTempRoot, onProgress, sparsePatterns)
+            : async (): Promise<ResolvedPackageSource> =>
+                resolveNpmPackage(target, upgrade, cwd, onProgress);
       }
 
-      const packageSource = await resolved;
+      const packageSource = fetchInfo
+        ? await trackFetch(
+            fetchInfo,
+            isNpmAlreadyInstalled(target, upgrade, cwd),
+            onProgress,
+            fetchSource,
+          )
+        : await fetchSource();
       packageCache.set(cacheKey, packageSource);
       resolvedSpecMap.set(originalSpec, {
         source: packageSource.source,
@@ -120,6 +157,7 @@ export function createSourceRuntime(cwd: string, verbose = false): SourceRuntime
       });
       if (packageSource.source === 'git') {
         cloneDirs.add(packageSource.packagePath);
+        if (fetchInfo) fetchInfoByPath.set(packageSource.packagePath, fetchInfo);
       }
       return packageSource;
     },
@@ -127,19 +165,55 @@ export function createSourceRuntime(cwd: string, verbose = false): SourceRuntime
       if (patterns.length === 0) return;
       const gitDir = path.join(packagePath, '.git');
       if (!fs.existsSync(gitDir)) return;
-      if (verbose) {
-        console.log(
-          `[verbose] source: expanding sparse checkout at ${formatDisplayPath(packagePath, cwd)} with [${patterns.join(', ')}]`,
-        );
-      }
-      spawnWithLog(
-        'git',
-        ['-C', packagePath, 'sparse-checkout', 'set', '--no-cone', ...patterns],
-        cwd,
-        verbose,
-        true,
+      emitLog(
+        onProgress,
+        'source',
+        `expanding sparse checkout at ${formatDisplayPath(packagePath, cwd)} with [${patterns.join(', ')}]`,
       );
-      spawnWithLog('git', ['-C', packagePath, 'checkout'], cwd, verbose, true);
+      const info = fetchInfoByPath.get(packagePath);
+      const base = info && {
+        source: info.source,
+        phase: 'files' as const,
+        index: info.index,
+        total: info.total,
+      };
+      const startedAt = Date.now();
+      if (base) onProgress?.({ type: 'source-fetch-start', ...base });
+      try {
+        spawnWithLog(
+          'git',
+          ['-C', packagePath, 'sparse-checkout', 'set', '--no-cone', ...patterns],
+          cwd,
+          onProgress,
+          true,
+        );
+        spawnWithLog('git', ['-C', packagePath, 'checkout'], cwd, onProgress, true);
+      } catch (error) {
+        if (base) {
+          onProgress?.({
+            type: 'source-fetch-end',
+            ...base,
+            status: 'failed',
+            elapsedMs: Date.now() - startedAt,
+          });
+        }
+        throw error;
+      }
+      if (base) {
+        onProgress?.({
+          type: 'source-fetch-end',
+          ...base,
+          status: 'ok',
+          elapsedMs: Date.now() - startedAt,
+        });
+      }
+    },
+    expectSources(entries: FiledistExtractEntry[]): void {
+      for (const entry of entries) {
+        if (!entry.package || announcedSpecs.has(entry.package)) continue;
+        if (parsePackageTarget(entry.package).source === 'local') continue;
+        announcedSpecs.add(entry.package);
+      }
     },
     getResolvedPackages(): Map<
       string,
@@ -167,6 +241,15 @@ export function createSourceRuntime(cwd: string, verbose = false): SourceRuntime
       }
     },
   };
+}
+
+/** True when an npm package already installed in cwd satisfies the request (nothing to fetch). */
+function isNpmAlreadyInstalled(target: PackageTarget, upgrade: boolean, cwd: string): boolean {
+  return (
+    target.source === 'npm' &&
+    !upgrade &&
+    getInstalledIfSatisfies(target.packageName, target.requestedVersion, cwd) !== null
+  );
 }
 
 function resolveLocalPackage(target: PackageTarget, cwd: string): ResolvedPackageSource {
@@ -199,14 +282,14 @@ async function resolveNpmPackage(
   target: PackageTarget,
   upgrade: boolean,
   cwd: string,
-  verbose: boolean,
+  onProgress: OnProgress,
 ): Promise<ResolvedPackageSource> {
   const packagePath = await installOrUpgradePackage(
     target.packageName,
     target.requestedVersion,
     upgrade,
     cwd,
-    verbose,
+    onProgress,
   );
 
   let installedVersion = '0.0.0';
@@ -231,7 +314,7 @@ async function resolveGitPackage(
   target: PackageTarget,
   cwd: string,
   ensureTempRoot: () => string,
-  verbose: boolean,
+  onProgress: OnProgress,
   sparsePatterns: string[] = [],
 ): Promise<ResolvedPackageSource> {
   const tempRoot = ensureTempRoot();
@@ -241,11 +324,11 @@ async function resolveGitPackage(
     fs.rmSync(cloneDir, { recursive: true, force: true });
   }
 
-  if (verbose) {
-    console.log(
-      `[verbose] source: cloning ${target.repository} into ${formatDisplayPath(cloneDir, cwd)}`,
-    );
-  }
+  emitLog(
+    onProgress,
+    'source',
+    `cloning ${target.repository} into ${formatDisplayPath(cloneDir, cwd)}`,
+  );
 
   // Phase 1: sparse clone — always fetch only config files + any explicit caller patterns.
   // This lets us read nested filedist config before deciding which content files to fetch.
@@ -254,7 +337,7 @@ async function resolveGitPackage(
     'git',
     ['clone', '--filter=blob:none', '--no-checkout', '--sparse', target.repository!, cloneDir],
     cwd,
-    verbose,
+    onProgress,
     true,
   );
 
@@ -264,16 +347,16 @@ async function resolveGitPackage(
     'git',
     ['-C', cloneDir, 'sparse-checkout', 'set', '--no-cone', ...phase1Patterns],
     cwd,
-    verbose,
+    onProgress,
     true,
   );
 
   const checkoutRef = target.requestedVersion
     ? ['-C', cloneDir, 'checkout', target.requestedVersion]
     : ['-C', cloneDir, 'checkout'];
-  spawnWithLog('git', checkoutRef, cwd, verbose, true);
+  spawnWithLog('git', checkoutRef, cwd, onProgress, true);
 
-  const revision = spawnWithLog('git', ['-C', cloneDir, 'rev-parse', 'HEAD'], cwd, verbose, true)
+  const revision = spawnWithLog('git', ['-C', cloneDir, 'rev-parse', 'HEAD'], cwd, onProgress, true)
     .stdout.toString()
     .trim();
 

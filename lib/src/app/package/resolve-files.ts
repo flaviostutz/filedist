@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import path from 'node:path';
 
 import {
@@ -16,12 +15,13 @@ import {
   parsePackageTarget,
   SourceRuntime,
 } from '../../adapters/connectors/package-source/source';
+import { emitLog } from '../../shared/emit-log';
 
 import { mergeOutputConfig, mergeSelectorConfig } from './config-merge';
+import { buildResolvedFile, deduplicateAndCheckConflicts } from './resolve-files-helpers';
 
 export type ResolveOptions = {
   cwd: string;
-  verbose?: boolean;
   onProgress?: (event: ProgressEvent) => void;
   sourceRuntime?: SourceRuntime;
   /**
@@ -98,7 +98,8 @@ export async function resolveFilesDetailed(
   const visited = new Set<string>();
   const relevantPackagesByOutputDir = new Map<string, Set<string>>();
   const noSyncOutputDirs = new Set<string>();
-  const sourceRuntime = options.sourceRuntime ?? createSourceRuntime(options.cwd, options.verbose);
+  const sourceRuntime =
+    options.sourceRuntime ?? createSourceRuntime(options.cwd, options.onProgress);
   if (options.lockedVersions) {
     sourceRuntime.setLockedVersions(options.lockedVersions);
   }
@@ -138,7 +139,7 @@ async function resolveFilesInternal(
   noSyncOutputDirs: Set<string>,
   visited: Set<string>,
 ): Promise<ResolvedFile[]> {
-  const { cwd, verbose, onProgress, sourceRuntime } = options;
+  const { cwd, onProgress, sourceRuntime } = options;
   const resolvedEntries = entries.map((entry) => {
     const mergedOutput = mergeOutputConfig(inheritedOutput, entry.output ?? {});
     const entrySelector = entry.selector ?? {};
@@ -153,12 +154,14 @@ async function resolveFilesInternal(
 
   const entriesToProcess = resolvedEntries.filter(({ key }) => !visited.has(key));
   for (const { key } of entriesToProcess) visited.add(key);
+  sourceRuntime?.expectSources(entriesToProcess.map(({ entry }) => entry));
 
-  if (verbose && entriesToProcess.length > 0) {
-    console.log(
-      `[verbose] resolveFiles: processing ${entriesToProcess.length} entr${entriesToProcess.length === 1 ? 'y' : 'ies'}`,
+  if (entriesToProcess.length > 0)
+    emitLog(
+      onProgress,
+      'resolveFiles',
+      `processing ${entriesToProcess.length} entr${entriesToProcess.length === 1 ? 'y' : 'ies'}`,
     );
-  }
 
   const results: ResolvedFile[] = [];
 
@@ -181,11 +184,11 @@ async function resolveFilesInternal(
         ? path.join(currentPkgPath, mergedSelector.basedir)
         : currentPkgPath;
 
-      if (verbose) {
-        console.log(
-          `[verbose] resolveFiles: self-package "${currentPkgName}" → ${files.length} file(s) to ${formatDisplayPath(outputDir, cwd)}`,
-        );
-      }
+      emitLog(
+        onProgress,
+        'resolveFiles',
+        `self-package "${currentPkgName}" → ${files.length} file(s) to ${formatDisplayPath(outputDir, cwd)}`,
+      );
 
       for (const relPath of files) {
         results.push(
@@ -214,11 +217,11 @@ async function resolveFilesInternal(
       const pkgPath = resolvedPackage.packagePath;
       const installedVersion = resolvedPackage.packageVersion;
 
-      if (verbose) {
-        console.log(
-          `[verbose] resolveFiles: resolved "${resolvedPackage.packageName}@${installedVersion}" at ${formatDisplayPath(pkgPath, cwd)}`,
-        );
-      }
+      emitLog(
+        onProgress,
+        'resolveFiles',
+        `resolved "${resolvedPackage.packageName}@${installedVersion}" at ${formatDisplayPath(pkgPath, cwd)}`,
+      );
 
       // Check whether this package declares its own filedist.sets
       const depConfig = loadPackageConfig(pkgPath);
@@ -249,11 +252,11 @@ async function resolveFilesInternal(
         ? path.join(pkgPath, mergedSelector.basedir)
         : pkgPath;
 
-      if (verbose) {
-        console.log(
-          `[verbose] resolveFiles: "${resolvedPackage.packageName}" own files → ${ownFiles.length} file(s) to ${formatDisplayPath(outputDir, cwd)}`,
-        );
-      }
+      emitLog(
+        onProgress,
+        'resolveFiles',
+        `"${resolvedPackage.packageName}" own files → ${ownFiles.length} file(s) to ${formatDisplayPath(outputDir, cwd)}`,
+      );
 
       for (const relPath of ownFiles) {
         results.push(
@@ -319,12 +322,13 @@ async function resolveFilesInternal(
           (e) => typeof e.package === 'string' || hasSelfSet,
         );
 
-        if (verbose && setsToFollow.length > 0) {
-          console.log(
-            `[verbose] resolveFiles: "${resolvedPackage.packageName}" has ${pkgFiledistSets.length} set(s)` +
+        if (setsToFollow.length > 0)
+          emitLog(
+            onProgress,
+            'resolveFiles',
+            `"${resolvedPackage.packageName}" has ${pkgFiledistSets.length} set(s)` +
               `, ${setsToFollow.length} to follow after preset/self-ref filter`,
           );
-        }
 
         if (setsToFollow.length > 0) {
           const subResults = await resolveFilesInternal(
@@ -352,53 +356,4 @@ async function resolveFilesInternal(
   }
 
   return results;
-}
-
-function buildResolvedFile(
-  relPath: string,
-  pkgPath: string,
-  packageName: string,
-  packageVersion: string,
-  outputDir: string,
-  output: OutputConfig,
-): ResolvedFile {
-  return {
-    relPath,
-    sourcePath: path.join(pkgPath, relPath),
-    packageName,
-    packageVersion,
-    outputDir,
-    managed: output.managed !== false,
-    gitignore: output.gitignore !== false,
-    force: output.force ?? false,
-    mutable: output.mutable ?? false,
-    noSync: output.noSync === true,
-    readonly: output.readonly ?? false,
-    contentReplacements: output.contentReplacements ?? [],
-    symlinks: output.symlinks ?? [],
-  };
-}
-
-/**
- * Remove duplicate (outputDir, relPath) pairs, checking that duplicates have
- * compatible managed and gitignore settings. Throws on conflict.
- */
-function deduplicateAndCheckConflicts(files: ResolvedFile[]): ResolvedFile[] {
-  const byKey = new Map<string, ResolvedFile>();
-  for (const file of files) {
-    const key = `${file.outputDir}|${file.relPath}`;
-    const existing = byKey.get(key);
-    if (!existing) {
-      byKey.set(key, file);
-    } else if (existing.managed !== file.managed || existing.gitignore !== file.gitignore) {
-      throw new Error(
-        `Conflict in resolve: file "${file.relPath}" in "${file.outputDir}" is resolved by ` +
-          `"${existing.packageName}" (managed=${existing.managed}, gitignore=${existing.gitignore}) ` +
-          `and "${file.packageName}" (managed=${file.managed}, gitignore=${file.gitignore}) ` +
-          `with different settings.`,
-      );
-    }
-    // Same settings — keep first occurrence (idempotent)
-  }
-  return [...byKey.values()];
 }

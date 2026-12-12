@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { ExtractionMap, ManagedFileMetadata } from '../../shared/types';
+import { ExtractionMap, ManagedFileMetadata, ProgressEvent } from '../../shared/types';
 
 import { execute, rollback, deleteFiles } from './execute';
 import { readMarker } from './markers';
@@ -369,7 +369,8 @@ describe('execute', () => {
       ],
     });
 
-    // Execute with verbose=true and gitignore=true to exercise all verbose branches
+    // Execute with a listener and gitignore=true to exercise all log branches
+    const events: ProgressEvent[] = [];
     const consoleSpy = jest.spyOn(console, 'log').mockImplementation(jest.fn());
     try {
       await execute(
@@ -380,23 +381,28 @@ describe('execute', () => {
         '1.0.0',
         [],
         tmpDir,
-        true, // verbose
+        (e) => events.push(e),
       );
 
       expect(fs.existsSync(destPath)).toBe(true);
       expect(fs.readFileSync(modDestPath, 'utf8')).toBe('# Modified');
 
-      const logs = consoleSpy.mock.calls.map((args) => args.join(' ')).join('\n');
-      expect(logs).toContain('[verbose] execute: adding file output/verbose-add.md');
-      expect(logs).toContain('[verbose] execute: modifying file output/verbose-mod.md');
-      expect(logs).toContain('[verbose] execute: writing marker file at output/.filedist');
+      const logs = events
+        .filter((e) => e.type === 'log')
+        .map((e) => `${e.scope}: ${e.message}`)
+        .join('\n');
+      expect(logs).toContain('execute: adding file output/verbose-add.md');
+      expect(logs).toContain('execute: modifying file output/verbose-mod.md');
+      expect(logs).toContain('execute: writing marker file at output/.filedist');
       expect(logs).not.toContain(destPath);
+      // the library never writes to the console by itself
+      expect(consoleSpy).not.toHaveBeenCalled();
     } finally {
       consoleSpy.mockRestore();
     }
   });
 
-  it('verbose mode logs content replacement step', async () => {
+  it('emits a log event for the content replacement step', async () => {
     const srcPath = writeFile(pkgDir, 'replace-me.md', 'Hello TOKEN world');
     const destPath = path.join(outputDir, 'replace-me.md');
 
@@ -423,7 +429,7 @@ describe('execute', () => {
       '1.0.0',
       [],
       tmpDir,
-      true, // verbose
+      () => void 0,
     );
 
     expect(fs.readFileSync(destPath, 'utf8')).toContain('DONE');
@@ -467,11 +473,13 @@ describe('deleteFiles', () => {
   it('deletes existing files verbosely', async () => {
     const file = path.join(tmpDir, 'to-delete.md');
     fs.writeFileSync(file, 'content');
-    await deleteFiles([file], true);
+    await deleteFiles([file], () => void 0);
     expect(fs.existsSync(file)).toBe(false);
   });
 
   it('skips non-existent files without error', async () => {
-    await expect(deleteFiles([path.join(tmpDir, 'ghost.md')], true)).resolves.toBeUndefined();
+    await expect(
+      deleteFiles([path.join(tmpDir, 'ghost.md')], () => void 0),
+    ).resolves.toBeUndefined();
   });
 });

@@ -369,6 +369,51 @@ describe('runInstall — onProgress handler', () => {
     expect(logs.includes('  - docs/c.md (M,G)')).toBe(true);
   });
 
+  it('mixed silent entries print non-silent file lines (regression)', async () => {
+    let capturedOnProgress: ((e: ProgressEvent) => void) | undefined;
+    mockActionInstall.mockImplementation(async ({ onProgress }) => {
+      capturedOnProgress = onProgress;
+      return DEFAULT_RESULT;
+    });
+    const logs: string[] = [];
+    const spy = jest.spyOn(console, 'log').mockImplementation((...args) => {
+      logs.push(args.join(' '));
+    });
+
+    await runInstall(
+      {
+        sets: [
+          { package: 'a@1.0.0', output: { path: '.' }, silent: true },
+          { package: 'b@1.0.0', output: { path: '.' }, silent: false },
+        ],
+      },
+      [],
+      '/cwd',
+      path.join('/cwd', '.filedist.lock'),
+    );
+    capturedOnProgress!({
+      type: 'file-added',
+      packageName: 'b',
+      file: 'b.md',
+      managed: true,
+      gitignore: true,
+    });
+    spy.mockRestore();
+    expect(logs).toContain('  + b.md (M,I)');
+  });
+
+  it('prints fetch lines and hides them when every entry is silent (edge case)', async () => {
+    const fetchStart: ProgressEvent = {
+      type: 'source-fetch-start',
+      source: 'pkg@1.0.0',
+      phase: 'fetch',
+      index: 1,
+      total: 1,
+    };
+    expect(await runWithEvent(fetchStart)).toContain('[1/1] Fetching pkg@1.0.0…');
+    expect(await runWithEvent(fetchStart, true)).not.toContain('[1/1] Fetching pkg@1.0.0…');
+  });
+
   it('suppresses progress output when entry is silent', async () => {
     const logs = await runWithEvent(
       {

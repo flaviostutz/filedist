@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -14,6 +13,7 @@ import {
   uniqueSymlinkConfigs,
 } from '../../adapters/connectors/symlinks/symlinks';
 import { readManagedFilesForDir } from '../../adapters/connectors/lockfile/lockfile';
+import { emitLog, OnProgress } from '../../shared/emit-log';
 
 import { applyContentReplacements } from './content-replacements';
 import { removeEmptyDirsUpTo } from './install-disk';
@@ -21,7 +21,6 @@ import { removeEmptyDirsUpTo } from './install-disk';
 export type OutputDirsContext = {
   cwd: string;
   lockfilePath: string;
-  verbose: boolean;
   diff: DiffResult;
   resolvedFiles: ResolvedFile[];
   relevantPackagesByOutputDir: Map<string, Set<string>>;
@@ -76,7 +75,7 @@ export async function applyOutputDirs(
       ctx.noSyncOutputDirs.has(outputDir),
       ctx.cwd,
       ctx.lockfilePath,
-      ctx.verbose,
+      ctx.onProgress,
     );
     managedFilesByOutputDir.set(outputDir, updatedEntries);
   }
@@ -132,7 +131,7 @@ async function updateOutputDirMetadata(
   noSync: boolean,
   cwd: string,
   lockfilePath: string,
-  verbose?: boolean,
+  onProgress?: OnProgress,
 ): Promise<ManagedFileMetadata[]> {
   const effectiveLockfilePath = lockfilePath;
   const existingMarker = readManagedFilesForDir(effectiveLockfilePath, cwd, outputDir);
@@ -215,11 +214,11 @@ async function updateOutputDirMetadata(
 
   const updatedEntries = [...updatedByPath.values()];
 
-  if (verbose) {
-    console.log(
-      `[verbose] updateOutputDirMetadata: ${formatDisplayPath(outputDir, cwd)}: marker prepared (${updatedEntries.length} entries)`,
-    );
-  }
+  emitLog(
+    onProgress,
+    'updateOutputDirMetadata',
+    `${formatDisplayPath(outputDir, cwd)}: marker prepared (${updatedEntries.length} entries)`,
+  );
 
   // Update gitignore: include all remaining managed entries whose gitignore=true
   const resolvedByPath = new Map(

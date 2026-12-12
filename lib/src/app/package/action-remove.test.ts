@@ -557,7 +557,7 @@ describe('actionRemove — verbose', () => {
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
       packageSpec: 'verbose-rm',
       configFilePath: path.join(tmpDir, '.filedist.yml'),
-      verbose: true,
+      onProgress: () => void 0,
     });
 
     expect(result.removedEntries).toBe(1);
@@ -590,7 +590,7 @@ describe('actionRemove — verbose', () => {
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
       packageSpec: 'vdry-rm',
       configFilePath: path.join(tmpDir, '.filedist.yml'),
-      verbose: true,
+      onProgress: () => void 0,
       dryRun: true,
     });
 
@@ -851,7 +851,7 @@ describe('actionRemove — branch coverage', () => {
       lockfilePath: path.join(tmpDir, '.filedist.lock'),
       configFilePath: path.join(tmpDir, '.filedist.yml'),
       all: true,
-      verbose: true,
+      onProgress: () => void 0,
     });
 
     expect(result.removedEntries).toBe(1);

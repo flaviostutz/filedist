@@ -1,9 +1,9 @@
 /* eslint-disable no-console */
 
-import { FiledistConfig, ProgressEvent } from '../../../shared/types';
+import { FiledistConfig } from '../../../shared/types';
 import { parseArgv } from '../argv';
 import { printUsage } from '../usage';
-import { formatProgressFile } from '../progress';
+import { createProgressPrinter } from '../progress';
 import { actionUpdate } from '../../../app/package/action-update';
 import { describePostCmdFailure, runPostCommands } from '../../../app/package/action-post-cmd';
 import { mergeCommands } from '../../../shared/utils';
@@ -39,17 +39,11 @@ export async function runUpdate(
   const result = await actionUpdate({
     entries,
     cwd,
-    verbose: parsed.verbose,
     dryRun: parsed.dryRun,
     // Forward --upgrade=false when explicitly set; default (upgrade=true) bumps to latest.
     upgrade: parsed.upgrade !== false,
     lockfilePath,
-    onProgress: (event: ProgressEvent) => {
-      if (parsed.silent) return;
-      if (event.type === 'file-added') console.log(`  + ${formatProgressFile(event)}`);
-      else if (event.type === 'file-modified') console.log(`  ~ ${formatProgressFile(event)}`);
-      else if (event.type === 'file-deleted') console.log(`  - ${formatProgressFile(event)}`);
-    },
+    onProgress: createProgressPrinter({ verbose: parsed.verbose, silent: parsed.silent }),
   });
 
   console.log(

@@ -1,10 +1,10 @@
-/* eslint-disable no-console */
 import fs from 'node:fs';
 
 import yaml from 'js-yaml';
 
 import { FiledistExtractEntry, ProgressEvent } from '../../shared/types';
 import { packageNameWithoutRef } from '../../adapters/connectors/config-file/config';
+import { emitLog } from '../../shared/emit-log';
 
 import { actionInstall, InstallResult } from './action-install';
 
@@ -39,7 +39,6 @@ export type RemoveOptions = {
   configFilePath: string;
   lockfilePath: string;
   dryRun?: boolean;
-  verbose?: boolean;
   onProgress?: (event: ProgressEvent) => void;
 };
 
@@ -123,7 +122,7 @@ export async function actionRemove(options: RemoveOptions): Promise<RemoveSummar
     outputPath,
     presets,
     dryRun = false,
-    verbose = false,
+
     onProgress,
   } = options;
 
@@ -138,25 +137,25 @@ export async function actionRemove(options: RemoveOptions): Promise<RemoveSummar
   if (all) {
     toRemove = currentSets.slice();
     toKeep = [];
-    if (verbose) {
-      console.log(
-        `[verbose] actionRemove: removing all ${toRemove.length} config entries` +
-          (configFilePath ? ` from ${configFilePath}` : ''),
-      );
-    }
+    emitLog(
+      onProgress,
+      'actionRemove',
+      `removing all ${toRemove.length} config entries` +
+        (configFilePath ? ` from ${configFilePath}` : ''),
+    );
   } else {
     if (!packageSpec) {
       throw new Error('actionRemove: packageSpec is required when all is not true');
     }
     const targetName = packageNameWithoutRef(packageSpec);
-    if (verbose) {
-      console.log(
-        `[verbose] actionRemove: removing entries for "${targetName}"` +
-          (outputPath ? ` (output: ${outputPath})` : '') +
-          (presets ? ` (presets: ${presets.join(',')})` : '') +
-          (configFilePath ? ` from ${configFilePath}` : ' (no config file found)'),
-      );
-    }
+    emitLog(
+      onProgress,
+      'actionRemove',
+      `removing entries for "${targetName}"` +
+        (outputPath ? ` (output: ${outputPath})` : '') +
+        (presets ? ` (presets: ${presets.join(',')})` : '') +
+        (configFilePath ? ` from ${configFilePath}` : ' (no config file found)'),
+    );
     ({ toRemove, toKeep } = partitionSets(currentSets, targetName, outputPath, presets));
     if (toRemove.length === 0) {
       throw new Error(
@@ -170,11 +169,12 @@ export async function actionRemove(options: RemoveOptions): Promise<RemoveSummar
 
   const removedEntries = toRemove.length;
 
-  if (verbose && removedEntries > 0) {
-    console.log(
-      `[verbose] actionRemove: ${dryRun ? 'would remove' : 'removing'} ${removedEntries} config entries`,
+  if (removedEntries > 0)
+    emitLog(
+      onProgress,
+      'actionRemove',
+      `${dryRun ? 'would remove' : 'removing'} ${removedEntries} config entries`,
     );
-  }
 
   // ── Rewrite config file with remaining entries ────────────────────────────
   if (!dryRun && removedEntries > 0) {
@@ -196,9 +196,7 @@ export async function actionRemove(options: RemoveOptions): Promise<RemoveSummar
   }
 
   // ── Run install with remaining entries to update lockfile ─────────────────
-  if (verbose) {
-    console.log(`[verbose] actionRemove: running install with ${toKeep.length} remaining entries`);
-  }
+  emitLog(onProgress, 'actionRemove', `running install with ${toKeep.length} remaining entries`);
 
   const { lockfilePath } = options;
   const install = await actionInstall({
@@ -206,9 +204,8 @@ export async function actionRemove(options: RemoveOptions): Promise<RemoveSummar
     cwd,
     lockfilePath,
     dryRun,
-    verbose,
-    frozenLockfile: false,
     onProgress,
+    frozenLockfile: false,
   });
 
   // When --all is used and all files were successfully removed, delete the lock
@@ -220,9 +217,7 @@ export async function actionRemove(options: RemoveOptions): Promise<RemoveSummar
       if (fs.existsSync(lockfilePath)) {
         fs.unlinkSync(lockfilePath);
         lockfileDeleted = true;
-        if (verbose) {
-          console.log(`[verbose] actionRemove: deleted lock file ${lockfilePath}`);
-        }
+        emitLog(onProgress, 'actionRemove', `deleted lock file ${lockfilePath}`);
       }
     } catch {
       // Ignore lock file deletion errors
@@ -231,9 +226,7 @@ export async function actionRemove(options: RemoveOptions): Promise<RemoveSummar
       if (fs.existsSync(configFilePath)) {
         fs.unlinkSync(configFilePath);
         configFileDeleted = true;
-        if (verbose) {
-          console.log(`[verbose] actionRemove: deleted config file ${configFilePath}`);
-        }
+        emitLog(onProgress, 'actionRemove', `deleted config file ${configFilePath}`);
       }
     } catch {
       // Ignore config file deletion errors

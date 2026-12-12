@@ -1,9 +1,9 @@
 /* eslint-disable no-console */
 
-import { FiledistConfig, ProgressEvent } from '../../../shared/types';
+import { FiledistConfig } from '../../../shared/types';
 import { parseArgv, resolveEntriesFromConfigAndArgs } from '../argv';
 import { printUsage } from '../usage';
-import { formatProgressFile } from '../progress';
+import { createProgressPrinter } from '../progress';
 import { actionInstall } from '../../../app/package/action-install';
 import { mergeCommands } from '../../../shared/utils';
 import { describePostCmdFailure, runPostCommands } from '../../../app/package/action-post-cmd';
@@ -43,15 +43,12 @@ export async function runInstall(
   const result = await actionInstall({
     entries,
     cwd,
-    verbose: parsed.verbose,
     lockfilePath,
     frozenLockfile: parsed.frozenLockfile,
-    onProgress: (event: ProgressEvent) => {
-      if (entries[0]?.silent) return;
-      if (event.type === 'file-added') console.log(`  + ${formatProgressFile(event)}`);
-      else if (event.type === 'file-modified') console.log(`  ~ ${formatProgressFile(event)}`);
-      else if (event.type === 'file-deleted') console.log(`  - ${formatProgressFile(event)}`);
-    },
+    onProgress: createProgressPrinter({
+      verbose: parsed.verbose,
+      silent: entries.every((e) => e.silent),
+    }),
   });
 
   console.log(
