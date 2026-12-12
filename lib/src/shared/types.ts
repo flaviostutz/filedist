@@ -1,5 +1,7 @@
 export type {
   FileProgressEvent,
+  LocalDiffEndEvent,
+  LocalDiffStartEvent,
   LogEvent,
   ProgressEvent,
   SourceFetchEndEvent,

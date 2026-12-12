@@ -99,6 +99,8 @@ export async function actionInstall(options: InstallOptions): Promise<InstallRes
     }
 
     // ── Phase 2: Calculate diff ──────────────────────────────────────────────
+    const diffStartedAt = Date.now();
+    onProgress?.({ type: 'local-diff-start', files: resolvedFiles.length });
     const diff = await calculateDiff(
       resolvedFiles,
       onProgress,
@@ -107,6 +109,7 @@ export async function actionInstall(options: InstallOptions): Promise<InstallRes
       true,
       lockfilePath,
     );
+    onProgress?.({ type: 'local-diff-end', elapsedMs: Date.now() - diffStartedAt });
     emitLog(
       onProgress,
       'actionInstall',

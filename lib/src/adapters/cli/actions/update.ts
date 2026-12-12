@@ -7,6 +7,7 @@ import { createProgressPrinter } from '../progress';
 import { actionUpdate } from '../../../app/package/action-update';
 import { describePostCmdFailure, runPostCommands } from '../../../app/package/action-post-cmd';
 import { mergeCommands } from '../../../shared/utils';
+import { formatDuration } from '../../../shared/emit-log';
 
 /**
  * `update` CLI action handler.
@@ -36,6 +37,7 @@ export async function runUpdate(
   // eslint-disable-next-line no-undefined
   const entries = config?.sets && config.sets.length > 0 ? config.sets : undefined;
 
+  const startedAt = Date.now();
   const result = await actionUpdate({
     entries,
     cwd,
@@ -48,7 +50,7 @@ export async function runUpdate(
 
   console.log(
     `Update complete: ${result.added} added, ${result.modified} modified, ` +
-      `${result.deleted} deleted, ${result.skipped} skipped.`,
+      `${result.deleted} deleted, ${result.skipped} skipped (took ${formatDuration(Date.now() - startedAt)}).`,
   );
 
   const commands = mergeCommands(config?.postUpdateCmd, parsed.postUpdateCmds);

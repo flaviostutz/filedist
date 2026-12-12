@@ -1,6 +1,12 @@
 import { ProgressEvent } from '../../shared/types';
 
-import { createProgressPrinter, formatSourceFetchEnd, formatSourceFetchStart } from './progress';
+import {
+  createProgressPrinter,
+  formatLocalDiffEnd,
+  formatLocalDiffStart,
+  formatSourceFetchEnd,
+  formatSourceFetchStart,
+} from './progress';
 
 const base = { source: 'git:github.com/org/big-repo@main', index: 1, total: 2 } as const;
 
@@ -173,5 +179,38 @@ describe('createProgressPrinter — verbose', () => {
       '[2/3] Using npm:@org/pkg @ 1.4.0 (cached)',
     ]);
     expect(run({ verbose: true, silent: true }, [cached]).out).toEqual([]);
+  });
+});
+
+describe('createProgressPrinter — local diff', () => {
+  const diffEvents: ProgressEvent[] = [
+    { type: 'local-diff-start', files: 12 },
+    { type: 'local-diff-end', elapsedMs: 100 },
+  ];
+
+  it('prints start and end lines in default mode (acceptance)', () => {
+    const { out, err } = run({}, diffEvents);
+    expect(out).toEqual(['Comparing 12 files with local disk…', 'Compared with local disk (0.1s)']);
+    expect(err).toEqual([]);
+  });
+
+  it('silent hides the diff lines (edge case)', () => {
+    expect(run({ silent: true }, diffEvents).out).toEqual([]);
+  });
+
+  it('uses singular and zero wording correctly (edge case)', () => {
+    expect(formatLocalDiffStart({ type: 'local-diff-start', files: 1 })).toBe(
+      'Comparing 1 file with local disk…',
+    );
+    expect(formatLocalDiffStart({ type: 'local-diff-start', files: 0 })).toBe(
+      'Comparing 0 files with local disk…',
+    );
+    expect(formatLocalDiffEnd({ type: 'local-diff-end', elapsedMs: 38_200 })).toBe(
+      'Compared with local disk (38.2s)',
+    );
+  });
+
+  it('prints only the start line when the diff never ends (adversarial/invalid)', () => {
+    expect(run({}, [diffEvents[0]]).out).toEqual(['Comparing 12 files with local disk…']);
   });
 });

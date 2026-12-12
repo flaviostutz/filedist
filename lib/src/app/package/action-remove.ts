@@ -1,9 +1,11 @@
 import fs from 'node:fs';
+import path from 'node:path';
 
 import yaml from 'js-yaml';
 
 import { FiledistExtractEntry, ProgressEvent } from '../../shared/types';
 import { packageNameWithoutRef } from '../../adapters/connectors/config-file/config';
+import { readLockfile } from '../../adapters/connectors/lockfile/lockfile';
 import { emitLog } from '../../shared/emit-log';
 
 import { actionInstall, InstallResult } from './action-install';
@@ -84,6 +86,31 @@ function partitionSets(
 }
 
 /**
+ * True when the lock file records managed files for the given package
+ * (optionally restricted to an output directory key).
+ */
+function lockfileHasPackage(
+  lockfilePath: string,
+  cwd: string,
+  targetName: string,
+  outputPath?: string,
+): boolean {
+  const lock = readLockfile(lockfilePath);
+  if (!lock?.files) return false;
+  // eslint-disable-next-line no-undefined
+  const wantedDir = outputPath === undefined ? undefined : path.resolve(cwd, outputPath);
+  return Object.entries(lock.files).some(
+    ([dirKey, lines]) =>
+      // eslint-disable-next-line no-undefined
+      (wantedDir === undefined || path.resolve(cwd, dirKey) === wantedDir) &&
+      lines.some((line) => {
+        const name = line.split('|')[1];
+        return !!name && packageNameWithoutRef(name) === targetName;
+      }),
+  );
+}
+
+/**
  * Read and parse sets from a YAML config file. Returns [] when file is missing or empty.
  */
 function readConfigSets(filePath: string): FiledistExtractEntry[] {
@@ -157,7 +184,20 @@ export async function actionRemove(options: RemoveOptions): Promise<RemoveSummar
         (configFilePath ? ` from ${configFilePath}` : ' (no config file found)'),
     );
     ({ toRemove, toKeep } = partitionSets(currentSets, targetName, outputPath, presets));
-    if (toRemove.length === 0) {
+    // The explicit CLI request wins over the config: when the config has no
+    // matching entry but the lock file still tracks files of the package, proceed
+    // so the install step below deletes those orphaned files.
+    const orphanedInLock =
+      toRemove.length === 0 &&
+      lockfileHasPackage(options.lockfilePath, cwd, targetName, outputPath);
+    if (orphanedInLock) {
+      emitLog(
+        onProgress,
+        'actionRemove',
+        `"${targetName}" not in config; removing its files tracked in the lock file`,
+      );
+    }
+    if (toRemove.length === 0 && !orphanedInLock) {
       throw new Error(
         `No entries found for "${packageSpec}"` +
           (outputPath ? ` with output "${outputPath}"` : '') +

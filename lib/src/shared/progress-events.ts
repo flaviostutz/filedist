@@ -37,6 +37,19 @@ export type SourceFetchEndEvent = SourceFetchEventBase & {
   elapsedMs: number;
 };
 
+/** Emitted when the desired files start being compared against the local disk. */
+export type LocalDiffStartEvent = {
+  type: 'local-diff-start';
+  /** Number of desired files being compared. */
+  files: number;
+};
+
+/** Emitted when the comparison against the local disk finished successfully. */
+export type LocalDiffEndEvent = {
+  type: 'local-diff-end';
+  elapsedMs: number;
+};
+
 /**
  * Diagnostic message. `debug` messages are meant for `--verbose` output only;
  * `error` messages (e.g. stderr of a failed command) must always reach the user.
@@ -54,5 +67,7 @@ export type ProgressEvent =
   | { type: 'package-end'; packageName: string; packageVersion: string }
   | SourceFetchStartEvent
   | SourceFetchEndEvent
+  | LocalDiffStartEvent
+  | LocalDiffEndEvent
   | LogEvent
   | FileProgressEvent;

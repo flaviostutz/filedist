@@ -174,6 +174,32 @@ describe('actionRemove — config entry removal', () => {
     ).rejects.toThrow('No entries found for "nonexistent-pkg"');
   }, 60_000);
 
+  it('removes files tracked in the lock when the package is not in the config', async () => {
+    await installMockPackage('orphan-pkg', '1.0.0', { 'a.md': 'a' }, tmpDir);
+    const outputDir = path.join(tmpDir, 'out');
+    const lockfilePath = path.join(tmpDir, '.filedist.lock');
+    await actionInstall({
+      entries: [{ package: 'orphan-pkg@1.0.0', output: { path: outputDir, gitignore: false } }],
+      cwd: tmpDir,
+      lockfilePath,
+    });
+    expect(fs.existsSync(path.join(outputDir, 'a.md'))).toBe(true);
+
+    // User dropped the package from the config by hand; lock and files remain.
+    const configFilePath = writeConfig([]);
+
+    const summary = await actionRemove({
+      cwd: tmpDir,
+      lockfilePath,
+      packageSpec: 'orphan-pkg',
+      configFilePath,
+    });
+
+    expect(summary.removedEntries).toBe(0);
+    expect(summary.install.deleted).toBeGreaterThan(0);
+    expect(fs.existsSync(path.join(outputDir, 'a.md'))).toBe(false);
+  }, 60_000);
+
   it('throws when config file path is provided but the file does not exist', async () => {
     await expect(
       actionRemove({

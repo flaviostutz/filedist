@@ -215,6 +215,66 @@ describe('actionInstall', () => {
     ).toBe(true);
   }, 60000);
 
+  it('emits local-diff start and end around the diff, in order (acceptance)', async () => {
+    await installMockPackage('diff-pkg', '1.0.0', { 'docs/guide.md': '# Guide' }, tmpDir);
+    const events: ProgressEvent[] = [];
+
+    await actionInstall({
+      entries: [
+        { package: 'diff-pkg', output: { path: path.join(tmpDir, 'output'), gitignore: false } },
+      ],
+      cwd: tmpDir,
+      lockfilePath: path.join(tmpDir, '.filedist.lock'),
+      onProgress: (e) => events.push(e),
+    });
+
+    const types = events.map((e) => e.type);
+    const start = events.find((e) => e.type === 'local-diff-start');
+    expect(start).toEqual({ type: 'local-diff-start', files: 1 });
+    expect(types.filter((t) => t === 'local-diff-end')).toHaveLength(1);
+    expect(types.indexOf('local-diff-start')).toBeLessThan(types.indexOf('local-diff-end'));
+    expect(types.indexOf('local-diff-end')).toBeLessThan(types.indexOf('file-added'));
+  }, 60000);
+
+  it('dry-run still emits local-diff events (integration)', async () => {
+    await installMockPackage('dry-diff-pkg', '1.0.0', { 'docs/guide.md': '# Guide' }, tmpDir);
+    const types: string[] = [];
+
+    await actionInstall({
+      entries: [
+        {
+          package: 'dry-diff-pkg',
+          output: { path: path.join(tmpDir, 'output'), dryRun: true, gitignore: false },
+        },
+      ],
+      cwd: tmpDir,
+      lockfilePath: path.join(tmpDir, '.filedist.lock'),
+      onProgress: (e) => types.push(e.type),
+    });
+
+    expect(types).toEqual(expect.arrayContaining(['local-diff-start', 'local-diff-end']));
+  }, 60000);
+
+  it('check does not emit local-diff events (regression)', async () => {
+    await installMockPackage('chk-pkg', '1.0.0', { 'docs/guide.md': '# Guide' }, tmpDir);
+    const entries = [
+      { package: 'chk-pkg', output: { path: path.join(tmpDir, 'output'), gitignore: false } },
+    ];
+    const lockfilePath = path.join(tmpDir, '.filedist.lock');
+    await actionInstall({ entries, cwd: tmpDir, lockfilePath });
+
+    const types: string[] = [];
+    await actionCheck({
+      entries,
+      cwd: tmpDir,
+      lockfilePath,
+      onProgress: (e) => types.push(e.type),
+    });
+
+    expect(types).not.toContain('local-diff-start');
+    expect(types).not.toContain('local-diff-end');
+  }, 60000);
+
   it('dry-run reports without writing', async () => {
     await installMockPackage('dry-pkg', '1.0.0', { 'docs/guide.md': '# Guide' }, tmpDir);
 

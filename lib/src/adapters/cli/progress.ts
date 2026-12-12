@@ -2,6 +2,8 @@
 import { formatDuration } from '../../shared/emit-log';
 import {
   FileProgressEvent,
+  LocalDiffEndEvent,
+  LocalDiffStartEvent,
   LogEvent,
   ProgressEvent,
   SourceFetchEndEvent,
@@ -44,6 +46,17 @@ export function formatSourceFetchEnd(event: SourceFetchEndEvent): string {
     return `${counter(event)} Downloaded files from ${event.source} (${took})`;
   }
   return `${counter(event)} Fetched ${event.source}${at} (${took})`;
+}
+
+/** Line announcing that desired files are being compared with the local disk. */
+export function formatLocalDiffStart(event: LocalDiffStartEvent): string {
+  const noun = event.files === 1 ? 'file' : 'files';
+  return `Comparing ${event.files} ${noun} with local disk…`;
+}
+
+/** Line reporting that the local comparison finished. */
+export function formatLocalDiffEnd(event: LocalDiffEndEvent): string {
+  return `Compared with local disk (${formatDuration(event.elapsedMs)})`;
 }
 
 /** Diagnostic line as printed with --verbose. */
@@ -91,7 +104,11 @@ export function createProgressPrinter(
     if (event.type === 'source-fetch-start') {
       if (!silent) console.log(formatSourceFetchStart(event));
     } else if (event.type === 'source-fetch-end') printFetchEnd(event);
-    else if (event.type === 'log') printLog(event);
+    else if (event.type === 'local-diff-start') {
+      if (!silent) console.log(formatLocalDiffStart(event));
+    } else if (event.type === 'local-diff-end') {
+      if (!silent) console.log(formatLocalDiffEnd(event));
+    } else if (event.type === 'log') printLog(event);
     else if (event.type in FILE_MARKS && !silent) {
       console.log(`  ${FILE_MARKS[event.type]} ${formatProgressFile(event as FileProgressEvent)}`);
     }

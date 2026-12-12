@@ -6,6 +6,7 @@ import { printUsage } from '../usage';
 import { createProgressPrinter } from '../progress';
 import { actionInstall } from '../../../app/package/action-install';
 import { mergeCommands } from '../../../shared/utils';
+import { formatDuration } from '../../../shared/emit-log';
 import { describePostCmdFailure, runPostCommands } from '../../../app/package/action-post-cmd';
 
 /**
@@ -40,6 +41,7 @@ export async function runInstall(
     );
   }
 
+  const startedAt = Date.now();
   const result = await actionInstall({
     entries,
     cwd,
@@ -53,7 +55,7 @@ export async function runInstall(
 
   console.log(
     `Install complete: ${result.added} added, ${result.modified} modified, ` +
-      `${result.deleted} deleted, ${result.skipped} skipped.`,
+      `${result.deleted} deleted, ${result.skipped} skipped (took ${formatDuration(Date.now() - startedAt)}).`,
   );
 
   const isDryRun = entries.some((e) => e.output?.dryRun);

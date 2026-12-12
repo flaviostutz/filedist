@@ -655,10 +655,16 @@ const managed = await actionList({ entries, config: null, cwd });
 type ProgressEvent =
   | { type: 'package-start'; packageName: string; packageVersion: string }
   | { type: 'package-end';   packageName: string; packageVersion: string }
-  | { type: 'file-added';    packageName: string; file: string }
-  | { type: 'file-modified'; packageName: string; file: string }
-  | { type: 'file-deleted';  packageName: string; file: string }
-  | { type: 'file-skipped';  packageName: string; file: string };
+  | { type: 'source-fetch-start'; source: string; phase: 'fetch' | 'files'; index: number; total: number }
+  | { type: 'source-fetch-end';   source: string; phase: 'fetch' | 'files'; index: number; total: number;
+      status: 'ok' | 'failed' | 'cached'; revision?: string; elapsedMs: number }
+  | { type: 'local-diff-start'; files: number }   // install/update: comparing with local disk
+  | { type: 'local-diff-end';   elapsedMs: number }
+  | { type: 'log'; level: 'debug' | 'error'; scope: string; message: string }
+  | { type: 'file-added';    packageName: string; file: string; managed: boolean; gitignore: boolean }
+  | { type: 'file-modified'; packageName: string; file: string; managed: boolean; gitignore: boolean }
+  | { type: 'file-deleted';  packageName: string; file: string; managed: boolean; gitignore: boolean }
+  | { type: 'file-skipped';  packageName: string; file: string; managed: boolean; gitignore: boolean };
 ```
 
 ### Post commands: `postInstallCmd` and `postUpdateCmd`

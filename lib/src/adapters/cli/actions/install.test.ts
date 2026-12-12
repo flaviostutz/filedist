@@ -301,7 +301,9 @@ describe('runInstall — summary output', () => {
     const spy = jest.spyOn(console, 'log').mockImplementation(() => {});
     await runInstall(CONFIG_WITH_SETS, [], '/cwd', path.join('/cwd', '.filedist.lock'));
     expect(spy).toHaveBeenCalledWith(
-      'Install complete: 3 added, 1 modified, 2 deleted, 4 skipped.',
+      expect.stringMatching(
+        /^Install complete: 3 added, 1 modified, 2 deleted, 4 skipped \(took \d+\.\ds\)\.$/,
+      ),
     );
     spy.mockRestore();
   });
