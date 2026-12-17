@@ -1,6 +1,6 @@
 version: 1
 packages:
-  git:https://github.com/flaviostutz/agentme.git@main: fc4986fa2809
+  git:https://github.com/flaviostutz/agentme.git@main: 6a574faaa3d7
 sets:
   - package: git:https://github.com/flaviostutz/agentme.git@main
     output: {}
@@ -642,5 +642,5 @@ files:
     - .xdrs/agentme/edrs/application/skills/open-browser-playwright/SKILL.md|https://github.com/flaviostutz/agentme.git|49549aa4abed|file|73358dd43998|0
     - .xdrs/_core/adrs/principles/skills/review/SKILL.test.md|https://github.com/flaviostutz/agentme.git|fc4986fa2809|file|ece558bd938a|0
     - .xdrs/_core/adrs/principles/skills/write-xdrs-doc/SKILL.test.md|https://github.com/flaviostutz/agentme.git|fc4986fa2809|file|a6dcbb1a43f5|0
-checksum: fdfc7363fbba
+checksum: 8422562ca187
 

@@ -6,11 +6,13 @@ This index points to all type- and scope-specific XDR indexes. XDRs (Decision Re
 
 XDRs in scopes listed last override the ones listed first
 
+Scopes tagged `disabled` MUST be ignored; `extends-only` scopes apply only via extends; `read-only` scopes MUST NOT be edited (see _core-adr-policy-022)
+
 ### _core
 
 XDR framework standards — how decision records, skills, research, articles, and plans are structured, written, versioned, and discovered.
 
-[View _core Scope Overview](_core/index.md)
+[View _core Scope Overview](_core/index.md) `read-only`
 
 ---
 
@@ -18,7 +20,7 @@ XDR framework standards — how decision records, skills, research, articles, an
 
 Curated library of XDRs and skills encoding best practices for AI coding agents.
 
-[View agentme Scope Overview](agentme/index.md)
+[View agentme Scope Overview](agentme/index.md) `read-only`
 
 ---
 

@@ -1,3 +1,5 @@
 version: 1
 sets:
   - package: git:https://github.com/flaviostutz/agentme.git@main
+postInstallCmd: [["npx", "-y", "xdrs-core", "index"]]
+postUpdateCmd: [["npx", "-y", "xdrs-core", "index"]]
