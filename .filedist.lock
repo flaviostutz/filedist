@@ -1,16 +1,13 @@
 version: 1
 packages:
-  git:https://github.com/flaviostutz/agentme.git@main: bb98b5e0768f
-  git:https://github.com/flaviostutz/xdrs-core.git@main: 90ae02f01cb1
+  git:https://github.com/flaviostutz/agentme.git@main: fc4986fa2809
 sets:
   - package: git:https://github.com/flaviostutz/agentme.git@main
+    output: {}
     selector: {}
 files:
   .:
-    - .xdrs/_core/adrs/index.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|1b27fc4629f0|0
-    - .xdrs/_core/adrs/principles/001-xdrs-standards.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|80b1499bf983|0
     - .xdrs/_core/adrs/principles/002-policy-standards.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|24a1e1fddef5|0
-    - .xdrs/_core/adrs/principles/003-skill-standards.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|0de4d08f7ff9|0
     - .xdrs/_core/adrs/principles/004-article-standards.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|d2093407f8a1|0
     - .xdrs/_core/adrs/principles/005-semantic-versioning-for-xdrs-packages.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|57c9bbb2af53|0
     - .xdrs/_core/adrs/principles/006-research-standards.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|4dc1a22669f5|0
@@ -28,8 +25,6 @@ files:
     - .xdrs/_core/adrs/principles/018-external-path-symlinks.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|9d175d1576c0|0
     - .xdrs/_core/adrs/principles/019-compiled-scope-type.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|6dbb8f2d7f96|0
     - .xdrs/_core/adrs/principles/020-media-and-asset-standards.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|a468a30588b5|0
-    - .xdrs/_core/adrs/principles/021-skill-bundling.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|558f93591546|0
-    - .xdrs/_core/adrs/principles/022-scope-activation.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|32c53c1d95d9|0
     - .xdrs/_core/adrs/principles/023-skill-runtime-standards.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|337dcfa7034e|0
     - .xdrs/_core/adrs/principles/024-sync-date-frontmatter.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|78c638269a66|0
     - .xdrs/_core/adrs/principles/articles/.assets/001-xdrs-overview-slides.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|4f7be889386d|0
@@ -38,17 +33,8 @@ files:
     - .xdrs/_core/adrs/principles/skills/.assets/conflict-detection.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|9791273a8c83|0
     - .xdrs/_core/adrs/principles/skills/.assets/lint-verification.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|72f101226c2b|0
     - .xdrs/_core/adrs/principles/skills/.assets/meta-policy-compliance.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|3dc7d87087b0|0
-    - .xdrs/_core/adrs/principles/skills/.assets/prerequisites-gate.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|538929642baa|0
-    - .xdrs/_core/adrs/principles/skills/.assets/scope-placement.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|5267a2e87bf7|0
-    - .xdrs/_core/adrs/principles/skills/.assets/scope-selection.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|f020fb131ff2|0
     - .xdrs/_core/adrs/principles/skills/compile-scope/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|be531c448ff8|0
-    - .xdrs/_core/adrs/principles/skills/review/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|2a9406d69b82|0
-    - .xdrs/_core/adrs/principles/skills/write-article/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|a6f6daf482fd|0
-    - .xdrs/_core/adrs/principles/skills/write-initiative/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|59edb29fad5f|0
-    - .xdrs/_core/adrs/principles/skills/write-policy/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|dd4127bb5616|0
     - .xdrs/_core/adrs/principles/skills/write-presentation/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|8e730cf3999c|0
-    - .xdrs/_core/adrs/principles/skills/write-research/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|8e754ddb9eb2|0
-    - .xdrs/_core/adrs/principles/skills/write-skill/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|d36ec0fa09c2|0
     - .xdrs/_core/adrs/principles/skills/write-xdrs-doc/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|b1dada50bb39|0
     - .xdrs/_core/index.md|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|file|2167e2b35a0d|0
     - .xdrs/agentme/edrs/application/skills/select-relevant-xdrs/SKILL.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|22f26a7b3f0f|0
@@ -151,7 +137,6 @@ files:
     - .xdrs/agentme/edrs/application/125-coding-abstraction-practices.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|94b8a6a0bc0e|0
     - .xdrs/agentme/edrs/application/126-pragmatic-hexagonal-architecture.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|bc14ab515d86|0
     - .xdrs/agentme/edrs/application/127-external-system-adapter-skills.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|bf0574eefd3b|0
-    - .xdrs/agentme/edrs/application/128-browser-automation-foundation.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|f9e23cdd8865|0
     - .xdrs/agentme/edrs/application/141-ai-llm-development-standards.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|a83eb0458467|0
     - .xdrs/agentme/edrs/application/142-ai-agents-development-standards.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|db4bfc4427e2|0
     - .xdrs/agentme/edrs/application/143-ai-agents-quality-standards.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|0a36359e354e|0
@@ -357,7 +342,6 @@ files:
     - .xdrs/agentme/edrs/application/skills/get-openalex-contents/scripts/src/shared/errors.ts|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|1de916788ec7|0
     - .xdrs/agentme/edrs/application/skills/get-openalex-contents/scripts/tsconfig.json|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|f9f3d814b8c5|0
     - .xdrs/agentme/edrs/application/skills/get-web-contents/Makefile|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|c2def19035f0|0
-    - .xdrs/agentme/edrs/application/skills/get-web-contents/SKILL.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|8c21aa94e064|0
     - .xdrs/agentme/edrs/application/skills/get-web-contents/SKILL.test.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|40520aab8e7e|0
     - .xdrs/agentme/edrs/application/skills/get-web-contents/scripts/Makefile|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|b310130024a0|0
     - .xdrs/agentme/edrs/application/skills/get-web-contents/scripts/README.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|292f8ba8d987|0
@@ -385,7 +369,6 @@ files:
     - .xdrs/agentme/edrs/application/skills/get-web-contents/scripts/src/shared/errors.ts|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|1de916788ec7|0
     - .xdrs/agentme/edrs/application/skills/get-web-contents/scripts/tsconfig.json|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|f9f3d814b8c5|0
     - .xdrs/agentme/edrs/application/skills/get-web-search-contents/Makefile|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|2b8c6ebee5e0|0
-    - .xdrs/agentme/edrs/application/skills/get-web-search-contents/SKILL.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|30314d7581d4|0
     - .xdrs/agentme/edrs/application/skills/get-web-search-contents/SKILL.test.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|950818458396|0
     - .xdrs/agentme/edrs/application/skills/get-web-search-contents/scripts/Makefile|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|eb4218180ca8|0
     - .xdrs/agentme/edrs/application/skills/get-web-search-contents/scripts/README.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|ee3b9fccb3f9|0
@@ -429,7 +412,6 @@ files:
     - .xdrs/agentme/edrs/application/skills/get-web-search-contents/scripts/src/shared/errors.ts|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|1de916788ec7|0
     - .xdrs/agentme/edrs/application/skills/get-web-search-contents/scripts/tsconfig.json|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|626946b02cd7|0
     - .xdrs/agentme/edrs/application/skills/open-browser-playwright/Makefile|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|cd0864302830|0
-    - .xdrs/agentme/edrs/application/skills/open-browser-playwright/SKILL.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|2fbbc02c7e7e|0
     - .xdrs/agentme/edrs/application/skills/open-browser-playwright/SKILL.test.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|e8730de5a4e3|0
     - .xdrs/agentme/edrs/application/skills/open-browser-playwright/scripts/Makefile|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|b2b8ca9567bf|0
     - .xdrs/agentme/edrs/application/skills/open-browser-playwright/scripts/README.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|9d64b5faff94|0
@@ -632,8 +614,6 @@ files:
     - .xdrs/agentme/edrs/principles/016-cross-language-module-structure.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|c313e69de09a|0
     - .xdrs/agentme/edrs/principles/articles/001-continuous-xdr-improvement.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|13607fd80bf6|0
     - .xdrs/agentme/index.md|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|file|35d745304d82|0
-    - .agents/skills/review|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|symlink|0384749e4025|0
-    - .agents/skills/write-xdrs-doc|https://github.com/flaviostutz/xdrs-core.git|90ae02f01cb1|symlink|e9c26781b910|0
     - .agents/skills/refine-plan-mode|https://github.com/flaviostutz/agentme.git|b23f0918fa3d|symlink|4fdb0a602a7f|0
     - .xdrs/agentme/bdrs/operations/skills/analyse-cvs/scripts/tests/adapters/cli/organise_test.py|https://github.com/flaviostutz/agentme.git|bb98b5e0768f|file|1d9f851f1b67|0
     - .xdrs/agentme/bdrs/operations/skills/analyse-cvs/scripts/uv.lock|https://github.com/flaviostutz/agentme.git|bb98b5e0768f|file|aaa55d7fc1a1|0
@@ -642,5 +622,25 @@ files:
     - .xdrs/agentme/edrs/application/skills/get-azure-devops-contents/scripts/src/adapters/connectors/az/az.test.ts|https://github.com/flaviostutz/agentme.git|bb98b5e0768f|file|a24b32929cd0|0
     - .xdrs/agentme/edrs/application/skills/get-azure-devops-contents/scripts/src/app/commands.test.ts|https://github.com/flaviostutz/agentme.git|bb98b5e0768f|file|26428fd667bf|0
     - .xdrs/agentme/edrs/application/skills/get-github-contents/scripts/src/adapters/connectors/gh/gh.test.ts|https://github.com/flaviostutz/agentme.git|bb98b5e0768f|file|124ca8e23e83|0
-checksum: 4a0ed10e01e6
+    - .xdrs/_core/adrs/index.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|a66d7f6fc2c8|0
+    - .xdrs/_core/adrs/principles/001-xdrs-standards.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|737a466eabdf|0
+    - .xdrs/_core/adrs/principles/003-skill-standards.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|bf10765f937a|0
+    - .xdrs/_core/adrs/principles/021-skill-bundling.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|36800f490120|0
+    - .xdrs/_core/adrs/principles/022-scope-activation.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|711f04188751|0
+    - .xdrs/_core/adrs/principles/skills/.assets/prerequisites-gate.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|60d44c878f10|0
+    - .xdrs/_core/adrs/principles/skills/.assets/scope-placement.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|a99a55203b38|0
+    - .xdrs/_core/adrs/principles/skills/.assets/scope-selection.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|421dc79374b5|0
+    - .xdrs/_core/adrs/principles/skills/review/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|df3e446cf010|0
+    - .xdrs/_core/adrs/principles/skills/write-article/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|e00e5fbfd375|0
+    - .xdrs/_core/adrs/principles/skills/write-initiative/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|741f86689737|0
+    - .xdrs/_core/adrs/principles/skills/write-policy/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|2849f818eaff|0
+    - .xdrs/_core/adrs/principles/skills/write-research/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|64bc903229f4|0
+    - .xdrs/_core/adrs/principles/skills/write-skill/SKILL.md|https://github.com/flaviostutz/xdrs-core.git|14cb99005c28|file|ddf39b4db760|0
+    - .xdrs/agentme/edrs/application/128-browser-automation-foundation.md|https://github.com/flaviostutz/agentme.git|49549aa4abed|file|68fe4c87c96a|0
+    - .xdrs/agentme/edrs/application/skills/get-web-contents/SKILL.md|https://github.com/flaviostutz/agentme.git|49549aa4abed|file|7e1165608ba5|0
+    - .xdrs/agentme/edrs/application/skills/get-web-search-contents/SKILL.md|https://github.com/flaviostutz/agentme.git|49549aa4abed|file|6f83f3847ddc|0
+    - .xdrs/agentme/edrs/application/skills/open-browser-playwright/SKILL.md|https://github.com/flaviostutz/agentme.git|49549aa4abed|file|73358dd43998|0
+    - .xdrs/_core/adrs/principles/skills/review/SKILL.test.md|https://github.com/flaviostutz/agentme.git|fc4986fa2809|file|ece558bd938a|0
+    - .xdrs/_core/adrs/principles/skills/write-xdrs-doc/SKILL.test.md|https://github.com/flaviostutz/agentme.git|fc4986fa2809|file|a6dcbb1a43f5|0
+checksum: fdfc7363fbba
 
