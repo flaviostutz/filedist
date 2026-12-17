@@ -677,10 +677,11 @@ installed files are what you expect, or to process them as a final step.
 sets:
   - package: mypackage
 postInstallCmd:          # array of commands; each command is an array: executable + arguments
-  - [cat, myfile.txt]
+  - [npx, -y, xdrs-core@latest, index]
   - [node, scripts/verify.js]
 postUpdateCmd:
-  - [cat, myfile.txt]
+  - [npx, -y, xdrs-core@latest, index]
+# inline form: postInstallCmd: [["npx", "-y", "xdrs-core@latest", "index"]]
 ```
 
 - Commands run **without a shell**, exactly as written (no extra arguments are appended), in the
@@ -699,10 +700,10 @@ Add them from the command line (repeatable; every use appends one command):
 
 ```bash
 # run after install and update, and save to postInstallCmd and postUpdateCmd in .filedist.yml
-filedist install mypackage --post-cmd "cat myfile.txt"
+filedist install mypackage --post-cmd "npx -y xdrs-core@latest index"
 
 # only for update (postUpdateCmd) / only for install (postInstallCmd)
-filedist update --post-update-cmd "node scripts/reindex.js --fast"
+filedist update --post-update-cmd "npx -y xdrs-core@latest index"
 filedist install mypackage --post-install-cmd "grep -q 'hello world' README.md"
 ```
 
